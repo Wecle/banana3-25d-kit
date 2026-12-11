@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency 2.5D media exporter & packager for banana3-25d-kit.
- * Uses ONLY Node.js built-ins (fs, path, zlib, vm, child_process) + optional ffmpeg.
+ * Native Node.js 2.5D media exporter & packager for banana3-25d-kit.
+ * Built with Node.js standard modules (fs, path, zlib, vm, child_process) + optional ffmpeg.
  *
  * Capabilities:
  *   1. --mp4 <out.mp4>          Render seamless-loop 60fps H.264 MP4 live wallpaper (requires ffmpeg)
@@ -95,7 +95,7 @@ function loadSceneConfig(args) {
 }
 
 // =============================================================================
-// 2. Pure Zero-Dep PNG RGBA Decoder (+ optional ffmpeg fallback for JPG/WebP)
+// 2. Native PNG RGBA Decoder (+ optional ffmpeg fallback for JPG/WebP)
 // =============================================================================
 function paeth(a, b, c) {
   const p = a + b - c;
@@ -515,7 +515,7 @@ function createRenderer(cfg, baseDir, outW, outH, intensityOverride, allowFfmpeg
 }
 
 // =============================================================================
-// 5. Pure-JS Zero-Dep GIF89a Encoder (Fallback when ffmpeg is unavailable)
+// 5. Built-in Pure-JS GIF89a Encoder (Fallback when ffmpeg is unavailable)
 // =============================================================================
 function buildMedianCutPalette(sampleRgb, maxColors = 256) {
   const step = Math.max(1, Math.floor((sampleRgb.length / 3) / 16000));
@@ -802,7 +802,7 @@ async function main() {
   const args = parseArgs(process.argv);
   if (args.help || (!args.mp4 && !args.gif && !args.bundleHtml && !args.wallpaperProject)) {
     console.log([
-      'Zero-dependency 2.5D media exporter & packager (Node.js built-ins + optional ffmpeg).',
+      'Native Node.js 2.5D media exporter & packager (+ optional ffmpeg).',
       '',
       'Usage:',
       '  node export_media.mjs --html <index.html> [--mp4 out.mp4] [--gif out.gif] [--bundle-html out.html] [--wallpaper-project]',

@@ -1,30 +1,30 @@
 ---
 name: banana3-25d-kit
 description: >-
-  Zero-Python-dependency all-in-one 2.5D studio powered by Antigravity's built-in
-  Nano Banana 3 (`image-generator`) native RGBA layer decomposition. Turns either
-  a single flat image OR a text concept/brief into: (1) an interactive 2.5D HTML
-  preview with 3D exploded-layer inspection and one-click in-browser GIF/Video
-  export, (2) a production-ready webpage Hero banner with 3D depth-sandwiched
-  typography and scroll parallax, (3) an interactive desktop Live Wallpaper
-  (Wallpaper Engine / Lively / Plash with `project.json`) or 60fps seamless-loop
-  MP4 wallpaper for desktop/mobile, and (4) a seamless-loop GIF (via optional
-  `ffmpeg` 2-pass palettegen or built-in pure-JS encoder). Use whenever the user
-  wants a 2.5D HTML preview, parallax webpage hero / landing banner, live
-  wallpaper, looping 2.5D GIF, or transparent RGBA layer decomposition with Nano
-  Banana 3 — even if they only say "首屏大图", "动态壁纸", "2.5D GIF", "视差网页",
-  "2.5D 预览", or "帮我把这张图做成会动的立体壁纸/动图".
+  All-in-one 2.5D studio powered by Antigravity's built-in Nano Banana 3
+  (`image-generator`) native RGBA layer decomposition and pure native HTML/CSS
+  3D/JS + Node.js rendering. Turns either a single flat image OR a text
+  concept/brief into: (1) an interactive 2.5D HTML preview with 3D exploded-layer
+  inspection and one-click in-browser GIF/Video export, (2) a production-ready
+  webpage Hero banner with 3D depth-sandwiched typography and scroll parallax,
+  (3) an interactive desktop Live Wallpaper (Wallpaper Engine / Lively / Plash
+  with `project.json`) or 60fps seamless-loop MP4 wallpaper for desktop/mobile,
+  and (4) a seamless-loop GIF (via `ffmpeg` 2-pass palettegen or built-in pure-JS
+  encoder). Use whenever the user wants a 2.5D HTML preview, parallax webpage
+  hero / landing banner, live wallpaper, looping 2.5D GIF, or transparent RGBA
+  layer decomposition with Nano Banana 3 — even if they only say "首屏大图",
+  "动态壁纸", "2.5D GIF", "视差网页", "2.5D 预览", or "帮我把这张图做成会动的立体壁纸/动图".
 ---
 
 # Banana 3 → 2.5D Kit (Web Preview · Hero · Live Wallpaper · GIF)
 
-Zero-Python-dependency, zero-npm-install 2.5D creation kit using Antigravity's built-in `image-generator` (Nano Banana 3) for native 4-channel RGBA layer decomposition.
+All-in-one 2.5D creation kit built on Antigravity's `image-generator` (Nano Banana 3) native 4-channel RGBA layer decomposition, native HTML/CSS 3D/JS rendering, and Node.js standard-library helpers.
 
 One RGBA layer decomposition powers **every** output format simultaneously:
-- **Interactive 2.5D HTML Preview (`preview`)** — [preview-template.html](./assets/preview-template.html): framed/fullscreen viewer rendering 100% pure native RGBA artwork (zero synthetic particle/vignette overlays), with mouse/gyro parallax, autonomous cinema drift, **3D Exploded Layer Stack**, **Checkerboard Layer QA**, and **in-browser one-click seamless GIF & Video export**.
+- **Interactive 2.5D HTML Preview (`preview`)** — [preview-template.html](./assets/preview-template.html): framed/fullscreen viewer presenting pure native RGBA artwork pixels, with mouse/gyro parallax, autonomous cinema drift, **3D Exploded Layer Stack**, **Checkerboard Layer QA**, and **in-browser one-click seamless GIF & Video export**.
 - **Webpage Hero Banner (`hero`)** — [hero-template.html](./assets/hero-template.html): production `100svh` landing Hero with optional navbar, directional readability scrim, gap-free scroll + mouse parallax, optional **3D Z-interleaved display title** behind foreground subjects, and `?debug=1` (`Shift+D`) QA mode.
 - **Live Wallpaper (`wallpaper`)** — interactive HTML wallpaper (`index.html?wallpaper=1` + Wallpaper Engine `project.json` exposing live property sliders) **and/or** seamless-loop 60fps H.264 MP4 (`1920×1080` desktop / `1080×1920` phone lockscreen).
-- **Seamless-Loop GIF (`gif`)** — mathematically closed-loop GIF exported via [export_media.mjs](./scripts/export_media.mjs) (uses `ffmpeg` 2-pass `palettegen`+`paletteuse` when installed, or built-in pure-JS Median-Cut + LZW encoder with zero external software) and also exportable directly inside the browser.
+- **Seamless-Loop GIF (`gif`)** — mathematically closed-loop GIF exported via [export_media.mjs](./scripts/export_media.mjs) (using `ffmpeg` 2-pass `palettegen`+`paletteuse` when installed, or the built-in pure-JS Median-Cut + LZW encoder) and also exportable directly inside the browser.
 
 ## Input Modes
 
@@ -58,11 +58,11 @@ Read [prompting-and-layering.md](./references/prompting-and-layering.md) before 
 
 - **If the user provided an image**:
   1. Copy it to `<task_dir>/original.<ext>` and inspect visually with `read_file`.
-  2. Run the zero-dependency Node inspector to read exact size & nearest supported `aspect_ratio` (`16:9`, `3:2`, `4:3`, `1:1`, `3:4`, `2:3`, `9:16`):
+  2. Run the Node.js inspector to read exact size & nearest supported `aspect_ratio` (`16:9`, `3:2`, `4:3`, `1:1`, `3:4`, `2:3`, `9:16`):
      ```bash
      node "<SKILL_DIR>/scripts/check_layers.mjs" --image "<task_dir>/original.<ext>"
      ```
-  3. Note any outer borders, watermarks, or sharp ground reflections so `L1` removes them cleanly.
+  3. If the uploaded image has solid black/white letterbox or pillarbox borders (common in phone screenshots), trim them cleanly first so `original.png` is full-bleed before splitting; note any watermarks or sharp ground reflections so `L1` removes them cleanly.
 
 - **If the user provided only text (Text-to-2.5D)**:
   1. Choose `aspect_ratio` to match the primary deliverable:
@@ -91,9 +91,9 @@ Invoke `invoke_subagent` (`TypeName: "image-generator"`) referencing `<task_dir>
 
 Copy outputs to `<task_dir>/layers/L1.png`, `L2.png`, ..., `LN.png`.
 
-### Step 4 — Zero-Dependency Alpha & Alignment QA
+### Step 4 — Alpha Channel & Alignment QA
 
-1. Verify every layer with the built-in Node checker (zero external packages):
+1. Verify every layer with the built-in Node.js checker:
    ```bash
    node "<SKILL_DIR>/scripts/check_layers.mjs" --layers-dir "<task_dir>/layers"
    ```
@@ -109,7 +109,7 @@ Read [web-parallax-engine.md](./references/web-parallax-engine.md) when customiz
    - For **`hero`** workflows: copy [hero-template.html](./assets/hero-template.html) to `<task_dir>/index.html`.
    - Use `edit_file` to update ONLY the `// >>> SCENE_CONFIG_START` ... `// <<< SCENE_CONFIG_END` block: calibrate layer `depth`, optional subtle `blurPx` on `L1`, gentle organic `motion` only on floating/living elements, palette-matched accent/theme colors, and (in Hero mode) real domain copy + `layout`/`scrim`/`backdropTitle`. Do NOT inject synthetic Canvas particles, snow/rain generators, or decorative overlays—keep the visuals 100% pure native artwork pixels.
 
-2. **Export Live Wallpaper / GIF / Standalone HTML as requested** using [export_media.mjs](./scripts/export_media.mjs) (zero Python / zero npm dependencies):
+2. **Export Live Wallpaper / GIF / Standalone HTML as requested** using [export_media.mjs](./scripts/export_media.mjs):
    - **Seamless-loop GIF** (auto-uses `ffmpeg` 2-pass palettegen when installed, or built-in pure-JS LZW fallback):
      ```bash
      node "<SKILL_DIR>/scripts/export_media.mjs" --html "<task_dir>/index.html" \

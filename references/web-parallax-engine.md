@@ -4,14 +4,14 @@ Technical reference for `banana3-25d-kit` covering `SCENE_CONFIG` tuning, Hero Z
 
 ---
 
-## 1. Zero-Build & `file://` Safety Guarantees
+## 1. Native Browser & `file://` Compatibility
 
 Both HTML templates (`preview-template.html` and `hero-template.html`) open cleanly via `file://` double-click AND any HTTP server:
-- **No external runtime libraries or build tools**: pure HTML5, CSS 3D, and Vanilla JS.
+- **Pure web standards**: HTML5, CSS 3D, and Vanilla JS.
 - **No `fetch()` calls for local JSON**: `window.SCENE_CONFIG` sits inline inside `<script>` between `// >>> SCENE_CONFIG_START` and `// <<< SCENE_CONFIG_END`.
 - **Classic inline `<script>` IIFE** (not `type="module"`), avoiding Chrome/Safari `file://` module CORS blocks.
 - **Pixel-locked responsive framing**: every `L1..LN` shares identical dimensions and `object-fit: cover; object-position: var(--focal-x) var(--focal-y);`, so layers never drift apart across ultrawide, laptop, tablet, and mobile screens.
-- **Note on in-browser Canvas GIF/Video export under `file://`**: Browsers taint Canvas when drawing external `./layers/*.png` over `file://`. To make the in-browser "导出 GIF / 导出循环视频" buttons work directly on `file://` double-click with zero server, generate a base64-inlined single file via `export_media.mjs --bundle-html <out.html>` (or serve the folder on `http://localhost`).
+- **Note on in-browser Canvas GIF/Video export under `file://`**: Browsers taint Canvas when drawing external `./layers/*.png` over `file://`. To make the in-browser "导出 GIF / 导出循环视频" buttons work directly on `file://` double-click, generate a base64-inlined single file via `export_media.mjs --bundle-html <out.html>` (or serve the folder on `http://localhost`).
 
 ---
 
@@ -89,7 +89,7 @@ Set `backdropTitle: null` when the subject has no clean upper silhouette contras
 For macOS Aerial/video wallpaper apps, Android video wallpapers, or iOS Live Photo converters:
 - Desktop 16:9: `--mp4 output/wallpaper_desktop_60fps.mp4 --size 1920x1080 --fps 60 --duration 6`
 - Phone 9:16: `--mp4 output/wallpaper_phone_60fps.mp4 --size 1080x1920 --fps 60 --duration 6`
-- All exported loops quantize camera orbit (`sin(θ)`, `sin(2θ)`, `1 - cos(θ)`) and layer micro-motion harmonics to exact integer cycles over `duration`, guaranteeing a **zero-stutter seamless loop** using only the pure native RGBA layers.
+- All exported loops quantize camera orbit (`sin(θ)`, `sin(2θ)`, `1 - cos(θ)`) and layer micro-motion harmonics to exact integer cycles over `duration`, delivering a **smooth seamless loop** built purely from the native RGBA layers.
 
 ---
 

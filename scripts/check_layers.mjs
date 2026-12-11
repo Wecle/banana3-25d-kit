@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency image & RGBA layer inspector for banana3-25d-kit.
- * Uses only Node.js built-ins (fs, path, zlib) — no npm install or Python packages required.
+ * Native Node.js image & RGBA layer inspector for banana3-25d-kit.
+ * Built with Node.js standard modules (fs, path, zlib).
  *
  * Usage:
  *   node check_layers.mjs --image path/to/source.png
@@ -345,7 +345,7 @@ function main() {
   if (args.help || (!args.image && !args.layersDir)) {
     console.log(
       [
-        'Zero-dependency image & RGBA layer checker (Node.js built-ins only).',
+        'Native Node.js image & RGBA layer checker.',
         '',
         'Usage:',
         '  node check_layers.mjs --image <path/to/image>',

@@ -2,22 +2,22 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Zero-Python-dependency, zero-npm-install Antigravity Skill powered by Nano Banana 3 (`image-generator`) native RGBA layer decomposition. Turn a single flat image **or** a text brief into an interactive 2.5D HTML preview, a webpage Hero banner, a live wallpaper, or a seamless-loop GIF/MP4.
+An all-in-one Antigravity Skill powered by Nano Banana 3 (`image-generator`) native RGBA layer decomposition. Turn a single flat image **or** a text brief into an interactive 2.5D HTML preview, a webpage Hero banner, a live wallpaper, or a seamless-loop GIF/MP4.
 
 ## Features
 
 - **Dual Input Modes**: Split an existing image directly into 3–5 transparent RGBA planes, or start from text (generates a depth-engineered master visual first, then splits it pixel-locked).
-- **Interactive 2.5D HTML Preview (`preview`)**: Opens directly via `file://` double-click rendering 100% pure native RGBA artwork (no synthetic particle or vignette overlays), with mouse/gyro parallax, autonomous cinema drift, Low/Medium/High depth presets, 3D Exploded Layer Stack (drag-to-orbit), built-in checkerboard Layer QA, and in-browser one-click seamless GIF & Video export.
+- **Interactive 2.5D HTML Preview (`preview`)**: Pure HTML/CSS 3D/JS viewer showcasing the original native RGBA artwork with mouse/gyro parallax, autonomous cinema drift, Low/Medium/High depth presets, 3D Exploded Layer Stack (drag-to-orbit), built-in checkerboard Layer QA, and in-browser one-click seamless GIF & Video export.
 - **Webpage Hero Banner (`hero`)**: Drop-in `100svh` landing Hero with directional readability scrims, gap-free scroll + pointer parallax, responsive `object-fit: cover` alignment, and optional 3D Z-sandwiched display typography behind foreground subjects.
-- **Live Wallpaper (`wallpaper`)**: Chromeless `index.html?wallpaper=1` mode with `window.wallpaperPropertyListener` + auto-generated `project.json` for Wallpaper Engine / Lively / Plash, plus 60fps seamless-loop H.264 MP4 export (`1920x1080` desktop / `1080x1920` mobile).
-- **Seamless-Loop GIF (`gif`)**: Mathematically closed-loop GIF via `scripts/export_media.mjs` (uses `ffmpeg` 2-pass `palettegen` when installed, or falls back to a built-in pure-JS Median-Cut + LZW GIF89a encoder).
-- **Zero Package Install**: No `pip install`, no `npm install`, no build step.
+- **Live Wallpaper (`wallpaper`)**: Full-viewport `index.html?wallpaper=1` mode with `window.wallpaperPropertyListener` + auto-generated `project.json` for Wallpaper Engine / Lively / Plash, plus 60fps seamless-loop H.264 MP4 export (`1920x1080` desktop / `1080x1920` mobile).
+- **Seamless-Loop GIF (`gif`)**: Mathematically closed-loop GIF via `scripts/export_media.mjs`, supporting both `ffmpeg` 2-pass `palettegen` rendering and a built-in pure-JS Median-Cut + LZW GIF89a encoder.
+- **Native Web & Node.js Stack**: Runs directly in modern browsers and Node.js standard modules out of the box.
 
 ## Requirements
 
 - **Agent**: [Google Antigravity](https://antigravity.google/) (with built-in Nano Banana 3 / `image-generator`).
-- **Node.js 18+**: Only standard built-ins (`fs`, `path`, `zlib`, `vm`, `child_process`) are used for `check_layers.mjs` and `export_media.mjs`.
-- **FFmpeg** *(optional)*: Only needed for CLI 60fps MP4 wallpapers and 2-pass palette-optimized HD GIFs. Pure-JS GIF export and HTML previews work without FFmpeg.
+- **Node.js 18+**: Powers `check_layers.mjs` and `export_media.mjs` using standard Node.js built-in modules (`fs`, `path`, `zlib`, `vm`, `child_process`).
+- **FFmpeg** *(optional)*: Enables CLI 60fps MP4 live wallpaper encoding and 2-pass palette-optimized HD GIFs.
 
 ## Installation
 
@@ -86,6 +86,6 @@ banana3-25d-kit/
 │   ├── prompting-and-layering.md      # Master key visual & native RGBA prompting guide
 │   └── web-parallax-engine.md         # Depth tuning, Hero layout, Wallpaper & GIF reference
 └── scripts/
-    ├── check_layers.mjs               # Zero-dep PNG RGBA alpha & dimension verifier
-    └── export_media.mjs               # Zero-dep MP4 / GIF / standalone HTML / Wallpaper exporter
+    ├── check_layers.mjs               # Native Node.js PNG RGBA alpha & dimension verifier
+    └── export_media.mjs               # Native Node.js MP4 / GIF / standalone HTML / Wallpaper exporter
 ```
