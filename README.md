@@ -1,82 +1,103 @@
+<div align="center">
+
 # banana3-25d-kit
+
+**Turn a single flat image or text prompt into a 2.5D HTML preview, webpage Hero banner, live wallpaper, or seamless-loop GIF/MP4.**
 
 **English** | [简体中文](README.zh-CN.md)
 
-An all-in-one Antigravity Skill powered by Nano Banana 3 native RGBA layer decomposition. Turn a single flat image **or** a text idea into an interactive 2.5D HTML preview, a webpage Hero banner, a live wallpaper, or a seamless-loop GIF/MP4.
+<br />
+
+<img src="assets/showcase/demo_parallax.gif" alt="2.5D Parallax Loop Preview" width="760" />
+
+</div>
+
+---
 
 ## Features
 
-- **Image or Text Input**: Split an existing image into 3–5 transparent depth layers, or start from a text prompt to generate a balanced key visual and split it automatically.
-- **Interactive 2.5D Preview**: Delivers a self-contained single-file HTML showcase preserving the original artwork. Includes calm, comfortable motion defaults, live controls for camera trajectory (gentle orbit, horizontal pan, dolly breathe, figure-8, pendulum arc, or pointer-only), amplitude, and speed, plus an interactive 3D exploded layer stack and checkerboard layer inspector.
-- **One-Click Browser Export**: Export directly from the preview page using your tuned motion settings—supporting looping video (MP4/WebM), seamless GIF, Wallpaper Engine packages, and an all-in-one ZIP bundle.
-- **Webpage Hero Banner**: Production-ready full-screen landing Hero with pointer and scroll parallax, automatic readability shading, responsive framing across desktop and mobile, and optional 3D headline layering behind foreground subjects.
-- **Live Wallpaper Support**: Full-screen interactive desktop wallpaper ready for Wallpaper Engine, Lively Wallpaper, and Plash with adjustable motion controls, alongside smooth 60fps looping MP4 exports for desktop (`1920x1080`) and mobile (`1080x1920`).
-- **Seamless-Loop GIF & Bundle Export**: Smooth, closed-loop GIF animations and complete ZIP archives bundling the interactive HTML, Wallpaper Engine files, GIF, and MP4 video.
+| Capability | Description |
+| :--- | :--- |
+| **Image or Text Input** | Split an existing image into 3–5 transparent depth layers, or generate a balanced key visual from text and decompose it automatically. |
+| **Interactive 2.5D Preview** | Self-contained single-file HTML preserving original artwork pixels, with calm motion defaults, live trajectory/amplitude/speed controls, 3D exploded layer view, and checkerboard layer QA. |
+| **Webpage Hero Banner** | Full-screen responsive landing Hero with pointer & scroll parallax, readability shading, and optional 3D headline layering behind foreground subjects. |
+| **Live Wallpapers** | Interactive desktop wallpapers ready for Wallpaper Engine, Lively Wallpaper, and Plash with live motion sliders, plus smooth 60fps looping MP4 exports (`1920x1080` desktop / `1080x1920` mobile). |
+| **One-Click Browser Export** | Export looping video (MP4/WebM), seamless GIF, Wallpaper Engine packages, or an all-in-one ZIP archive directly from the preview page with your tuned motion settings. |
 
-## Requirements
+---
 
-- **Agent**: [Google Antigravity](https://antigravity.google/) (with built-in Nano Banana 3).
-- **Node.js 18+**: Required to run the included layer verification and media export scripts.
-- **FFmpeg** *(optional)*: Enables 60fps MP4 live wallpaper encoding and palette-optimized HD GIFs from the command line.
+## Showcase
 
-## Installation
+### Native RGBA Layer Decomposition
 
-### Method 1: Install via `npx skills add` (Recommended)
+![Native RGBA Layer Breakdown](assets/showcase/showcase_layers.png)
+
+### Interactive 3D Layer Stack & Webpage Hero
+
+| 3D Exploded Layer Preview | Webpage Hero with Layered Typography |
+| :---: | :---: |
+| ![3D Exploded Layer Stack](assets/showcase/showcase_3d_stack.png) | ![2.5D Webpage Hero Banner](assets/showcase/showcase_hero.png) |
+
+---
+
+## Quick Start
+
+### Requirements
+
+- **Agent**: [Google Antigravity](https://antigravity.google/) with built-in Nano Banana 3
+- **Node.js 18+**: Powers the included layer verification and media export helpers
+- **FFmpeg** *(optional)*: Enables CLI 60fps MP4 wallpapers and palette-optimized HD GIFs
+
+### Installation
+
+**Option 1 — Install via `npx skills add` (Recommended)**
 
 ```bash
 # Install globally from Wecle/skills
 npx skills add Wecle/skills --skill=banana3-25d-kit -g
 
-# Or install into the current project workspace
+# Install into the current project workspace
 npx skills add Wecle/skills --skill=banana3-25d-kit
-```
 
-You can also install directly from this repository:
-
-```bash
+# Or install directly from this repository
 npx skills add Wecle/banana3-25d-kit -g
 ```
 
-### Method 2: Ask Your AI Agent to Install
-
-Send this prompt directly to Antigravity (or any Agent Skills-compatible assistant):
+**Option 2 — Ask Your AI Agent**
 
 ```text
 Please install the banana3-25d-kit skill globally from https://github.com/Wecle/banana3-25d-kit into my Antigravity skills directory.
 ```
 
-### Method 3: Manual `git clone`
-
-#### Global Antigravity Skill (all workspaces)
-
-**macOS / Linux:**
+**Option 3 — Manual `git clone`**
 
 ```bash
+# Global install (macOS / Linux)
 git clone https://github.com/Wecle/banana3-25d-kit.git ~/.gemini/config/skills/banana3-25d-kit
-```
 
-**Windows (PowerShell):**
-
-```powershell
+# Global install (Windows PowerShell)
 git clone https://github.com/Wecle/banana3-25d-kit.git "$env:USERPROFILE\.gemini\config\skills\banana3-25d-kit"
-```
 
-#### Single Workspace Installation
-
-```bash
+# Single workspace install
 git clone https://github.com/Wecle/banana3-25d-kit.git .agents/skills/banana3-25d-kit
 ```
 
+---
+
 ## Usage
 
-In Antigravity, drop an image or describe a scene:
+Drop an image into Antigravity—or start directly with a text description:
 
-- **2.5D Preview**: `Use banana3-25d-kit to turn this image into an interactive 2.5D HTML preview.`
-- **Webpage Hero**: `Use banana3-25d-kit to design a 2.5D parallax Hero banner for a minimalist coffee brand, with the display title layered behind the foreground subject.`
-- **Live Wallpaper, GIF & Bundle**: `Turn this artwork into a Wallpaper Engine live wallpaper, a calm 60fps MP4 wallpaper, a seamless-loop GIF, and an all-in-one ZIP bundle.`
+| Output | Example Prompt |
+| :--- | :--- |
+| **2.5D HTML Preview** | `Use banana3-25d-kit to turn this image into an interactive 2.5D HTML preview.` |
+| **Webpage Hero Banner** | `Use banana3-25d-kit to create a 2.5D Hero banner for a coastal coffee brand, with the display title layered behind the foreground subject.` |
+| **Live Wallpaper & GIF** | `Turn this artwork into a Wallpaper Engine live wallpaper, a calm 60fps MP4 wallpaper, a seamless-loop GIF, and an all-in-one ZIP bundle.` |
 
 > [!NOTE]
-> Generated HTML files embed all layers inside a single portable file—double-click to preview, fine-tune motion settings, and export video, GIF, Wallpaper Engine packages, or a full ZIP bundle directly in your browser.
+> Every generated HTML embeds all depth layers inside a single portable file—double-click to preview, fine-tune camera trajectory/amplitude/speed, and export video, GIF, Wallpaper Engine packages, or a complete ZIP bundle right in your browser.
+
+---
 
 ## Repository Structure
 
@@ -86,7 +107,8 @@ banana3-25d-kit/
 ├── assets/
 │   ├── preview-template.html          # Interactive 2.5D preview, live wallpaper & browser exporter
 │   ├── hero-template.html             # Webpage Hero banner with layered 3D typography
-│   └── wallpaper-project.json         # Wallpaper Engine manifest template
+│   ├── wallpaper-project.json         # Wallpaper Engine manifest template
+│   └── showcase/                      # README demo GIF & showcase screenshots
 ├── references/
 │   ├── prompting-and-layering.md      # Composition & RGBA layer prompting guide
 │   └── web-parallax-engine.md         # Motion tuning, Hero layout & wallpaper reference
