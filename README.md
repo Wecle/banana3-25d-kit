@@ -1,5 +1,7 @@
 # banana3-25d-kit
 
+**English** | [简体中文](README.zh-CN.md)
+
 Zero-Python-dependency, zero-npm-install Antigravity Skill powered by Nano Banana 3 (`image-generator`) native RGBA layer decomposition. Turn a single flat image **or** a text brief into an interactive 2.5D HTML preview, a webpage Hero banner, a live wallpaper, or a seamless-loop GIF/MP4.
 
 ## Features
@@ -46,9 +48,9 @@ git clone https://github.com/Wecle/banana3-25d-kit.git .agents/skills/banana3-25
 
 In Antigravity, drop an image or describe a scene:
 
-- **2.5D Preview**: `用 banana3-25d-kit 把这张图做成可交互的 2.5D HTML 预览`
-- **Webpage Hero**: `用 banana3-25d-kit 做一个极简咖啡品牌官网的 2.5D 首屏大图，标题穿插在背景与主体之间`
-- **Live Wallpaper & GIF**: `把这张图做成 Wallpaper Engine 动态壁纸，同时导出 60fps 手机壁纸 MP4 和无缝循环 GIF`
+- **2.5D Preview**: `Use banana3-25d-kit to turn this image into an interactive 2.5D HTML preview.`
+- **Webpage Hero**: `Use banana3-25d-kit to design a 2.5D parallax Hero banner for a minimalist coffee brand, with the display title interleaved behind the foreground subject.`
+- **Live Wallpaper & GIF**: `Turn this artwork into a Wallpaper Engine live wallpaper, and also export a 60fps vertical phone wallpaper MP4 and a seamless-loop GIF.`
 
 ### CLI Helper Scripts
 
