@@ -1,0 +1,29 @@
+{
+  "title": "2.5D Parallax Live Wallpaper",
+  "description": "Interactive 2.5D native RGBA parallax live wallpaper created with banana3-25d-kit.",
+  "file": "index.html?wallpaper=1",
+  "type": "web",
+  "preview": "preview.gif",
+  "general": {
+    "supportsaudioprocessing": false,
+    "properties": {
+      "intensity": {
+        "order": 1,
+        "text": "景深强度 / Depth Intensity",
+        "type": "combo",
+        "value": "medium",
+        "options": [
+          { "label": "低 / Low", "value": "low" },
+          { "label": "中 / Medium", "value": "medium" },
+          { "label": "高 / High", "value": "high" }
+        ]
+      },
+      "autodrift": {
+        "order": 2,
+        "text": "自动运镜 / Auto Drift",
+        "type": "bool",
+        "value": true
+      }
+    }
+  }
+}

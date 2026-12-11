@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2.5D Parallax Preview</title>
+  <style>
+    :root {
+      --bg: #080a0f;
+      --surface: rgba(16, 20, 30, 0.74);
+      --surface-border: rgba(255, 255, 255, 0.12);
+      --text: #f3f6fc;
+      --text-muted: rgba(235, 241, 255, 0.64);
+      --accent: #7dd3fc;
+      --accent-glow: rgba(125, 211, 252, 0.18);
+      --stage-radius: 18px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 80% 60% at 50% 42%, var(--accent-glow), transparent 68%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .viewport {
+      position: relative;
+      width: 100vw;
+      height: 100svh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 28px 86px;
+      perspective: 1400px;
+      transition: padding 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.mode-fill .viewport,
+    body.mode-wallpaper .viewport {
+      padding: 0;
+    }
+
+    .stage-shell {
+      position: relative;
+      width: min(100%, calc((100svh - 114px) * var(--aspect, 1.7778)));
+      aspect-ratio: var(--aspect, 16 / 9);
+      max-height: 100%;
+      transform-style: preserve-3d;
+      transition:
+        width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.mode-fill .stage-shell,
+    body.mode-wallpaper .stage-shell {
+      width: 100vw;
+      height: 100svh;
+      aspect-ratio: auto;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--stage-radius);
+      overflow: hidden;
+      background: #0d1018;
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.1);
+      transform-style: preserve-3d;
+      transition: border-radius 0.45s ease, box-shadow 0.45s ease;
+      will-change: transform;
+    }
+
+    body.mode-fill .stage,
+    body.mode-wallpaper .stage {
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    body.mode-exploded .stage {
+      overflow: visible;
+      background: transparent;
+      box-shadow: none;
+      cursor: grab;
+    }
+
+    body.mode-exploded .stage:active {
+      cursor: grabbing;
+    }
+
+    .layer {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      pointer-events: none;
+      transition: opacity 0.35s ease, outline-color 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .layer.is-hidden {
+      opacity: 0 !important;
+    }
+
+    .layer img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: var(--focal-x, 50%) var(--focal-y, 50%);
+      transform-origin: center center;
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+
+    body.mode-exploded .layer {
+      border-radius: 12px;
+      outline: 1px solid rgba(125, 211, 252, 0.42);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.42);
+      background-image:
+        linear-gradient(45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      overflow: hidden;
+    }
+
+    .layer-tag {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(8, 12, 22, 0.82);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      color: #e0f2fe;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    body.mode-exploded .layer-tag {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Chrome hidden completely in ?wallpaper=1 live wallpaper mode */
+    body.mode-wallpaper .topbar,
+    body.mode-wallpaper .hud,
+    body.mode-wallpaper .hud-unhide {
+      display: none !important;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 16px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 80;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .title-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .title-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .title-meta {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .hud {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      z-index: 90;
+      max-width: calc(100vw - 24px);
+      overflow-x: auto;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    body.hud-hidden .hud {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(16px);
+    }
+
+    body.hud-hidden .topbar {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-12px);
+    }
+
+    .hud-unhide {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 95;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      backdrop-filter: blur(12px);
+    }
+
+    body.hud-hidden .hud-unhide {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hud-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .hud-btn.is-active {
+      background: rgba(125, 211, 252, 0.2);
+      color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.35);
+    }
+
+    .hud-btn.is-accent {
+      background: rgba(125, 211, 252, 0.16);
+      color: #bae6fd;
+    }
+
+    /* Modals (Layer QA & Seamless GIF/Video Exporter) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(7, 9, 14, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      display: none;
+      flex-direction: column;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .modal-overlay.is-open {
+      display: flex;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .qa-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    .qa-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .qa-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .qa-card-head label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .qa-thumb {
+      position: relative;
+      width: 100%;
+      aspect-ratio: var(--aspect, 16 / 9);
+      background-color: #141824;
+      background-image:
+        linear-gradient(45deg, #212738 25%, transparent 25%),
+        linear-gradient(-45deg, #212738 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #212738 75%),
+        linear-gradient(-45deg, transparent 75%, #212738 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .qa-thumb img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .qa-card.is-composite {
+      border-color: rgba(250, 204, 21, 0.55);
+    }
+
+    /* Export Panel */
+    .export-dialog {
+      margin: auto;
+      width: min(460px, 100%);
+      background: rgba(16, 20, 32, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+    }
+
+    .export-field {
+      margin-bottom: 14px;
+    }
+
+    .export-field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .export-select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .export-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .export-primary {
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--accent);
+      color: #05131f;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .export-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .export-primary.is-secondary {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .export-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .export-status {
+      margin-top: 14px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-muted);
+      min-height: 20px;
+    }
+
+    .export-status.is-error {
+      color: #fca5a5;
+    }
+
+    .export-progress {
+      margin-top: 8px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      display: none;
+    }
+
+    .export-progress.is-active {
+      display: block;
+    }
+
+    .export-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.12s linear;
+    }
+
+    @media (max-width: 640px) {
+      .viewport {
+        padding: 64px 12px 78px;
+      }
+      .title-meta {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-pill">
+      <span class="title-dot"></span>
+      <strong id="scene-title">2.5D Parallax Scene</strong>
+      <span class="title-meta" id="scene-meta"></span>
+    </div>
+  </header>
+
+  <main class="viewport" id="viewport">
+    <div class="stage-shell" id="stage-shell">
+      <div class="stage" id="stage"></div>
+    </div>
+  </main>
+
+  <nav class="hud" aria-label="2.5D Preview Controls">
+    <div class="hud-group" role="group" aria-label="Depth Intensity">
+      <button class="hud-btn" data-intensity="low">低景深</button>
+      <button class="hud-btn" data-intensity="medium">中景深</button>
+      <button class="hud-btn" data-intensity="high">高景深</button>
+    </div>
+    <div class="hud-sep"></div>
+    <button class="hud-btn" id="btn-drift">自动运镜</button>
+    <button class="hud-btn" id="btn-exploded">3D 拆层</button>
+    <button class="hud-btn" id="btn-qa">图层检查</button>
+    <button class="hud-btn" id="btn-fill">铺满视口</button>
+    <div class="hud-sep"></div>
+    <button class="hud-btn is-accent" id="btn-export">导出 GIF/视频</button>
+    <button class="hud-btn" id="btn-hide" title="快捷键 H">隐藏栏</button>
+  </nav>
+
+  <button class="hud-unhide" id="btn-unhide">显示控制栏 (H)</button>
+
+  <section class="modal-overlay" id="qa-overlay" aria-label="RGBA Layer Inspector">
+    <div class="modal-header">
+      <h2>RGBA 分层验收 &amp; 图层开关</h2>
+      <button class="hud-btn is-active" id="btn-qa-close">关闭 (Esc)</button>
+    </div>
+    <div class="qa-grid" id="qa-grid"></div>
+  </section>
+
+  <section class="modal-overlay" id="export-overlay" aria-label="Seamless GIF & Live Wallpaper Exporter">
+    <div class="export-dialog">
+      <div class="modal-header">
+        <h2>导出无缝循环 GIF / 动态壁纸视频</h2>
+        <button class="hud-btn is-active" id="btn-export-close">关闭</button>
+      </div>
+      <div class="export-field">
+        <label for="exp-size">输出尺寸与比例</label>
+        <select class="export-select" id="exp-size">
+          <option value="gif-640">轻巧动图（宽 640px · 原画比例，推荐 GIF）</option>
+          <option value="auto-1280">高清展示（长边 1280px · 原画比例）</option>
+          <option value="desktop-1080p">桌面壁纸（1920 × 1080 · 16:9）</option>
+          <option value="phone-1080p">手机竖屏壁纸（1080 × 1920 · 9:16）</option>
+        </select>
+      </div>
+      <div class="export-field">
+        <label for="exp-duration">无缝循环周期</label>
+        <select class="export-select" id="exp-duration">
+          <option value="4">4 秒（适合 GIF / 社媒）</option>
+          <option value="6" selected>6 秒（适合动态壁纸）</option>
+          <option value="8">8 秒（舒缓慢镜壁纸）</option>
+        </select>
+      </div>
+      <div class="export-actions">
+        <button class="export-primary" id="btn-run-gif">导出无缝 GIF</button>
+        <button class="export-primary is-secondary" id="btn-run-video">导出循环视频</button>
+      </div>
+      <div class="export-progress" id="exp-progress"><div class="export-progress-fill" id="exp-progress-fill"></div></div>
+      <p class="export-status" id="exp-status">提示：导出采用严格整数周期算法，确保首尾帧无缝衔接；若需 Wallpaper Engine 交互壁纸，可直接加载 index.html?wallpaper=1。</p>
+    </div>
+  </section>
+
+  <script>
+    // >>> SCENE_CONFIG_START
+    // Customize this block for each artwork (kept inline so file:// works!)
+    window.SCENE_CONFIG = {
+      title: "2.5D Parallax Preview",
+      aspectRatio: 16 / 9,           // Match original artwork ratio (e.g., 16/9, 3/2, 3/4, 9/16)
+      focalPoint: [50, 50],          // [x%, y%] focal anchor for Fill / Wallpaper / Video crop
+      accentColor: "#7dd3fc",
+      intensity: "medium",           // "low" | "medium" | "high"
+      autoDrift: true,
+      fillViewport: false,
+      wallpaperMode: false,          // true or ?wallpaper=1 hides all UI for Live Wallpaper engines
+      // Ordered back-to-front (painter's order).
+      // depth: 0.12 (far background) -> 1.0 (closest foreground)
+      layers: [
+        {
+          id: "L1",
+          name: "远景背景",
+          src: "./layers/L1.png",
+          depth: 0.14,
+          blurPx: 0.6
+        },
+        {
+          id: "L2",
+          name: "中景环境",
+          src: "./layers/L2.png",
+          depth: 0.42
+        },
+        {
+          id: "L3",
+          name: "视觉主体",
+          src: "./layers/L3.png",
+          depth: 0.74,
+          motion: { bobY: 4, freq: 0.45 }
+        },
+        {
+          id: "L4",
+          name: "前景框景",
+          src: "./layers/L4.png",
+          depth: 1.0,
+          motion: { bobX: 3, rotDeg: 0.5, rotPivot: [50, 100], freq: 0.35 }
+        }
+      ]
+    };
+    // <<< SCENE_CONFIG_END
+  </script>
+
+  <script>
+    (function () {
+      const cfg = window.SCENE_CONFIG;
+      const urlParams = new URLSearchParams(window.location.search);
+      const isWallpaper = Boolean(cfg.wallpaperMode) || urlParams.get('wallpaper') === '1';
+
+      const PRESETS = {
+        low:    { shiftX: 20, shiftY: 12, tiltX: 2.2, tiltY: 3.0, driftAmp: 0.35, overscan: 1.08, shiftRelX: 0.022, shiftRelY: 0.013 },
+        medium: { shiftX: 40, shiftY: 22, tiltX: 3.8, tiltY: 5.2, driftAmp: 0.48, overscan: 1.14, shiftRelX: 0.040, shiftRelY: 0.022 },
+        high:   { shiftX: 66, shiftY: 34, tiltX: 5.5, tiltY: 7.5, driftAmp: 0.60, overscan: 1.22, shiftRelX: 0.064, shiftRelY: 0.034 }
+      };
+
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const state = {
+        intensity: cfg.intensity || 'medium',
+        autoDrift: reducedMotion ? false : cfg.autoDrift !== false,
+        exploded: false,
+        fillViewport: isWallpaper || Boolean(cfg.fillViewport),
+        pointerX: 0,
+        pointerY: 0,
+        smoothX: 0,
+        smoothY: 0,
+        lastPointerTime: 0,
+        orbitY: -32,
+        orbitX: 15,
+        smoothOrbitY: -32,
+        smoothOrbitX: 15,
+        explodedProgress: 0,
+        dragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        visible: cfg.layers.map(() => true)
+      };
+
+      if (isWallpaper) {
+        document.body.classList.add('mode-wallpaper');
+      }
+
+      // Theme & CSS variables
+      const root = document.documentElement.style;
+      root.setProperty('--aspect', String(cfg.aspectRatio || 16 / 9));
+      if (cfg.accentColor) root.setProperty('--accent', cfg.accentColor);
+      if (Array.isArray(cfg.focalPoint)) {
+        root.setProperty('--focal-x', cfg.focalPoint[0] + '%');
+        root.setProperty('--focal-y', cfg.focalPoint[1] + '%');
+      }
+
+      document.title = cfg.title || '2.5D Parallax Preview';
+      document.getElementById('scene-title').textContent = cfg.title || '2.5D Parallax Preview';
+      document.getElementById('scene-meta').textContent = cfg.layers.length + ' RGBA Layers · Zero-Build 2.5D';
+
+      const stage = document.getElementById('stage');
+      const qaOverlay = document.getElementById('qa-overlay');
+      const qaGrid = document.getElementById('qa-grid');
+      const exportOverlay = document.getElementById('export-overlay');
+
+      // Build Layer DOM nodes
+      const layerEls = cfg.layers.map((layer, idx) => {
+        const el = document.createElement('div');
+        el.className = 'layer';
+        el.style.zIndex = String(10 + idx);
+
+        const img = document.createElement('img');
+        img.src = layer.src;
+        img.alt = layer.name || layer.id;
+        img.decoding = 'async';
+        if (layer.blurPx && layer.blurPx > 0) {
+          img.style.filter = 'blur(' + layer.blurPx + 'px)';
+        }
+        if (layer.motion && Array.isArray(layer.motion.rotPivot)) {
+          img.style.transformOrigin = layer.motion.rotPivot[0] + '% ' + layer.motion.rotPivot[1] + '%';
+        }
+
+        const tag = document.createElement('span');
+        tag.className = 'layer-tag';
+        tag.textContent = layer.id + ' · ' + (layer.name || '') + ' (d=' + layer.depth + ')';
+
+        el.appendChild(img);
+        el.appendChild(tag);
+        stage.appendChild(el);
+        return { el, img, meta: layer };
+      });
+
+      // Build Layer QA Grid
+      function buildQaGrid() {
+        qaGrid.innerHTML = '';
+        cfg.layers.forEach((layer, idx) => {
+          const card = document.createElement('div');
+          card.className = 'qa-card';
+          card.innerHTML =
+            '<div class="qa-card-head">' +
+              '<label><input type="checkbox" ' + (state.visible[idx] ? 'checked' : '') + ' data-layer-toggle="' + idx + '" />' +
+              '<strong>' + layer.id + '</strong> · ' + (layer.name || '') + '</label>' +
+              '<span style="color:var(--text-muted)">depth ' + layer.depth + '</span>' +
+            '</div>' +
+            '<div class="qa-thumb"><img src="' + layer.src + '" alt="' + layer.id + '" /></div>';
+          qaGrid.appendChild(card);
+        });
+
+        const compCard = document.createElement('div');
+        compCard.className = 'qa-card is-composite';
+        const imgsHtml = cfg.layers
+          .map((l, i) => '<img src="' + l.src + '" style="opacity:' + (state.visible[i] ? 1 : 0) + '" alt="" />')
+          .join('');
+        compCard.innerHTML =
+          '<div class="qa-card-head"><strong>回叠合成验收 (Re-Composited)</strong><span style="color:#fde047">QA</span></div>' +
+          '<div class="qa-thumb">' + imgsHtml + '</div>';
+        qaGrid.appendChild(compCard);
+
+        qaGrid.querySelectorAll('[data-layer-toggle]').forEach((input) => {
+          input.addEventListener('change', (e) => {
+            const idx = Number(e.target.dataset.layerToggle);
+            state.visible[idx] = e.target.checked;
+            layerEls[idx].el.classList.toggle('is-hidden', !state.visible[idx]);
+            buildQaGrid();
+          });
+        });
+      }
+      buildQaGrid();
+
+      // Wallpaper Engine Property Listener Integration
+      window.wallpaperPropertyListener = {
+        applyUserProperties: function (props) {
+          if (props.intensity && props.intensity.value) state.intensity = props.intensity.value;
+          if (props.autodrift != null) state.autoDrift = Boolean(props.autodrift.value);
+          syncUI();
+        }
+      };
+
+      // Pointer & Orbit Events
+      window.addEventListener('pointermove', (e) => {
+        if (state.exploded && state.dragging) {
+          const dx = e.clientX - state.dragStartX;
+          const dy = e.clientY - state.dragStartY;
+          state.dragStartX = e.clientX;
+          state.dragStartY = e.clientY;
+          state.orbitY = Math.max(-68, Math.min(68, state.orbitY + dx * 0.35));
+          state.orbitX = Math.max(-40, Math.min(40, state.orbitX - dy * 0.3));
+          return;
+        }
+        state.pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
+        state.pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
+        state.lastPointerTime = performance.now();
+      }, { passive: true });
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (!state.exploded) return;
+        state.dragging = true;
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+      });
+      window.addEventListener('pointerup', () => { state.dragging = false; });
+
+      window.addEventListener('deviceorientation', (e) => {
+        if (e.gamma == null || e.beta == null) return;
+        state.pointerX = Math.max(-1, Math.min(1, e.gamma / 30));
+        state.pointerY = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+        state.lastPointerTime = performance.now();
+      }, { passive: true });
+
+      function syncUI() {
+        document.body.classList.toggle('mode-exploded', state.exploded);
+        document.body.classList.toggle('mode-fill', state.fillViewport && !state.exploded);
+        document.querySelectorAll('[data-intensity]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.intensity === state.intensity);
+        });
+        document.getElementById('btn-drift').classList.toggle('is-active', state.autoDrift);
+        document.getElementById('btn-exploded').classList.toggle('is-active', state.exploded);
+        document.getElementById('btn-fill').classList.toggle('is-active', state.fillViewport);
+      }
+
+      document.querySelectorAll('[data-intensity]').forEach((btn) => {
+        btn.addEventListener('click', () => { state.intensity = btn.dataset.intensity; syncUI(); });
+      });
+      document.getElementById('btn-drift').addEventListener('click', () => { state.autoDrift = !state.autoDrift; syncUI(); });
+      document.getElementById('btn-exploded').addEventListener('click', () => {
+        state.exploded = !state.exploded;
+        if (state.exploded) { state.orbitY = -32; state.orbitX = 15; }
+        syncUI();
+      });
+      document.getElementById('btn-fill').addEventListener('click', () => {
+        state.fillViewport = !state.fillViewport;
+        if (state.fillViewport) state.exploded = false;
+        syncUI();
+      });
+      document.getElementById('btn-qa').addEventListener('click', () => qaOverlay.classList.add('is-open'));
+      document.getElementById('btn-qa-close').addEventListener('click', () => qaOverlay.classList.remove('is-open'));
+      document.getElementById('btn-export').addEventListener('click', () => exportOverlay.classList.add('is-open'));
+      document.getElementById('btn-export-close').addEventListener('click', () => exportOverlay.classList.remove('is-open'));
+      document.getElementById('btn-hide').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+      document.getElementById('btn-unhide').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+
+      window.addEventListener('keydown', (e) => {
+        if (isWallpaper) return;
+        if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hud-hidden');
+        if (e.key === 'Escape') {
+          qaOverlay.classList.remove('is-open');
+          exportOverlay.classList.remove('is-open');
+        }
+      });
+
+      // =======================================================================
+      // In-Browser Seamless-Loop Canvas Renderer + Pure-JS GIF89a & Video Export
+      // =======================================================================
+      const expStatus = document.getElementById('exp-status');
+      const expProg = document.getElementById('exp-progress');
+      const expFill = document.getElementById('exp-progress-fill');
+      const btnRunGif = document.getElementById('btn-run-gif');
+      const btnRunVideo = document.getElementById('btn-run-video');
+
+      function setExportStatus(msg, pct, isErr) {
+        expStatus.textContent = msg;
+        expStatus.classList.toggle('is-error', Boolean(isErr));
+        if (pct == null) {
+          expProg.classList.remove('is-active');
+        } else {
+          expProg.classList.add('is-active');
+          expFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+        }
+      }
+
+      function resolveExportDimensions() {
+        const mode = document.getElementById('exp-size').value;
+        const ratio = cfg.aspectRatio || (16 / 9);
+        if (mode === 'desktop-1080p') return [1920, 1080];
+        if (mode === 'phone-1080p') return [1080, 1920];
+        if (mode === 'auto-1280') {
+          return ratio >= 1
+            ? [1280, Math.round(1280 / ratio / 2) * 2]
+            : [Math.round(1280 * ratio / 2) * 2, 1280];
+        }
+        return [640, Math.round(640 / ratio / 2) * 2];
+      }
+
+      function drawSeamlessFrame(offCtx, w, h, u, durationSec) {
+        const preset = PRESETS[state.intensity] || PRESETS.medium;
+        const theta = u * Math.PI * 2;
+        const camX = Math.sin(theta);
+        const camY = Math.sin(2 * theta) * 0.55;
+        const breathe = 1 + 0.014 * (1 - Math.cos(theta));
+        const shiftXMax = w * preset.shiftRelX;
+        const shiftYMax = h * preset.shiftRelY;
+        const focal = Array.isArray(cfg.focalPoint) ? cfg.focalPoint : [50, 50];
+        const motionScale = w / 1280;
+
+        offCtx.clearRect(0, 0, w, h);
+        offCtx.fillStyle = '#080a0f';
+        offCtx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < layerEls.length; i++) {
+          if (!state.visible[i]) continue;
+          const img = layerEls[i].img;
+          if (!img.naturalWidth) continue;
+          const meta = layerEls[i].meta;
+          const depth = meta.depth ?? 0.5;
+          const m = meta.motion || {};
+          const cycles = Math.max(1, Math.round((m.freq ?? 0.45) * durationSec));
+          const phase = m.phase ?? 0;
+
+          const bx = (m.bobX || 0) * motionScale * Math.cos(theta * cycles + phase);
+          const by = (m.bobY || 0) * motionScale * Math.sin(theta * cycles + phase);
+          const rotRad = ((m.rotDeg || 0) * Math.sin(theta * cycles + phase)) * Math.PI / 180;
+          const tx = -camX * shiftXMax * depth + bx;
+          const ty = -camY * shiftYMax * depth + by;
+          const sc = preset.overscan * (1 + (breathe - 1) * (0.45 + depth * 0.85));
+
+          // Cover-fit source rect matching CSS object-fit: cover + object-position
+          const coverScale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+          const sw = w / coverScale;
+          const sh = h / coverScale;
+          const sx = (img.naturalWidth - sw) * (focal[0] / 100);
+          const sy = (img.naturalHeight - sh) * (focal[1] / 100);
+
+          offCtx.save();
+          if (meta.blurPx && meta.blurPx > 0) {
+            offCtx.filter = 'blur(' + (meta.blurPx * Math.min(w, h) / 900).toFixed(2) + 'px)';
+          }
+          if (m.alphaPulse) {
+            offCtx.globalAlpha = (1 - m.alphaPulse) + m.alphaPulse * (0.5 + 0.5 * Math.sin(theta * cycles + phase));
+          }
+          offCtx.translate(w * 0.5 + tx, h * 0.5 + ty);
+          offCtx.scale(sc, sc);
+          if (Math.abs(rotRad) > 1e-4) {
+            const rp = Array.isArray(m.rotPivot) ? m.rotPivot : [50, 50];
+            const px = (rp[0] / 100 - 0.5) * w;
+            const py = (rp[1] / 100 - 0.5) * h;
+            offCtx.translate(px, py);
+            offCtx.rotate(rotRad);
+            offCtx.translate(-px, -py);
+          }
+          offCtx.drawImage(img, sx, sy, sw, sh, -w * 0.5, -h * 0.5, w, h);
+          offCtx.restore();
+        }
+      }
+
+      // Compact Pure-JS GIF89a Encoder (Median-Cut 256 palette + LZW)
+      function encodeGifBlob(framesRgba, w, h, fps) {
+        const first = framesRgba[0];
+        const step = Math.max(1, Math.floor((first.length / 4) / 14000));
+        const pix = [];
+        for (let i = 0; i < first.length; i += step * 4) pix.push([first[i], first[i + 1], first[i + 2]]);
+        const boxes = [pix];
+        while (boxes.length < 256) {
+          let bi = -1, bestR = -1, chIdx = 0;
+          for (let b = 0; b < boxes.length; b++) {
+            const box = boxes[b];
+            if (box.length < 2) continue;
+            let r0 = 255, r1 = 0, g0 = 255, g1 = 0, b0 = 255, b1 = 0;
+            for (let i = 0; i < box.length; i++) {
+              const p = box[i];
+              if (p[0] < r0) r0 = p[0]; if (p[0] > r1) r1 = p[0];
+              if (p[1] < g0) g0 = p[1]; if (p[1] > g1) g1 = p[1];
+              if (p[2] < b0) b0 = p[2]; if (p[2] > b1) b1 = p[2];
+            }
+            const mr = Math.max(r1 - r0, g1 - g0, b1 - b0);
+            if (mr > bestR) { bestR = mr; bi = b; chIdx = (r1 - r0 >= g1 - g0 && r1 - r0 >= b1 - b0) ? 0 : (g1 - g0 >= b1 - b0 ? 1 : 2); }
+          }
+          if (bi === -1 || bestR === 0) break;
+          const box = boxes.splice(bi, 1)[0];
+          box.sort((a, b) => a[chIdx] - b[chIdx]);
+          const mid = box.length >> 1;
+          boxes.push(box.slice(0, mid), box.slice(mid));
+        }
+        const pal = new Uint8Array(768);
+        const palCount = Math.min(256, boxes.length);
+        for (let b = 0; b < palCount; b++) {
+          let sr = 0, sg = 0, sb = 0;
+          const box = boxes[b];
+          for (let i = 0; i < box.length; i++) { sr += box[i][0]; sg += box[i][1]; sb += box[i][2]; }
+          const n = Math.max(1, box.length);
+          pal[b * 3] = Math.round(sr / n); pal[b * 3 + 1] = Math.round(sg / n); pal[b * 3 + 2] = Math.round(sb / n);
+        }
+
+        const lut = new Int16Array(32768).fill(-1);
+        const bayer = [[-6, 6], [4, -4]];
+        const delayCs = Math.max(2, Math.round(100 / fps));
+        const parts = [];
+        const hdr = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, w & 255, w >> 8, h & 255, h >> 8, 0xf7, 0, 0]);
+        parts.push(hdr, pal, new Uint8Array([0x21, 0xff, 0x0b, 0x4e, 0x45, 0x54, 0x53, 0x43, 0x41, 0x50, 0x45, 0x32, 0x2e, 0x30, 0x03, 0x01, 0, 0, 0]));
+
+        const tableSize = 8192;
+        const keys = new Int32Array(tableSize);
+        const vals = new Int16Array(tableSize);
+
+        for (let f = 0; f < framesRgba.length; f++) {
+          const rgba = framesRgba[f];
+          const idxArr = new Uint8Array(w * h);
+          for (let y = 0; y < h; y++) {
+            const by = bayer[y & 1];
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+              const d = (row + x) * 4, dm = by[x & 1];
+              const r = Math.max(0, Math.min(255, rgba[d] + dm));
+              const g = Math.max(0, Math.min(255, rgba[d + 1] + dm));
+              const b = Math.max(0, Math.min(255, rgba[d + 2] + dm));
+              const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+              let ci = lut[key];
+              if (ci === -1) {
+                let best = 0, bd = 1e9;
+                for (let c = 0; c < palCount; c++) {
+                  const dr = r - pal[c * 3], dg = g - pal[c * 3 + 1], db = b - pal[c * 3 + 2];
+                  const dist = dr * dr * 2 + dg * dg * 4 + db * db;
+                  if (dist < bd) { bd = dist; best = c; }
+                }
+                ci = best; lut[key] = ci;
+              }
+              idxArr[row + x] = ci;
+            }
+          }
+
+          parts.push(new Uint8Array([0x21, 0xf9, 0x04, 0x04, delayCs & 255, delayCs >> 8, 0, 0]));
+          parts.push(new Uint8Array([0x2c, 0, 0, 0, 0, w & 255, w >> 8, h & 255, h >> 8, 0]));
+
+          keys.fill(-1);
+          let codeSize = 9, nextCode = 258, bitBuf = 0, bitCount = 0;
+          const bytes = [];
+          const emit = (code) => {
+            bitBuf |= code << bitCount;
+            bitCount += codeSize;
+            while (bitCount >= 8) { bytes.push(bitBuf & 255); bitBuf >>= 8; bitCount -= 8; }
+          };
+          emit(256);
+          let prefix = idxArr[0];
+          for (let i = 1; i < idxArr.length; i++) {
+            const k = idxArr[i], key = (prefix << 8) | k;
+            let hPos = ((key * 2654435761) >>> 19) & (tableSize - 1);
+            let found = -1;
+            while (keys[hPos] !== -1) {
+              if (keys[hPos] === key) { found = vals[hPos]; break; }
+              hPos = (hPos + 1) & (tableSize - 1);
+            }
+            if (found !== -1) {
+              prefix = found;
+            } else {
+              emit(prefix);
+              if (nextCode < 4096) {
+                keys[hPos] = key; vals[hPos] = nextCode++;
+                if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+              } else {
+                emit(256); keys.fill(-1); codeSize = 9; nextCode = 258;
+              }
+              prefix = k;
+            }
+          }
+          emit(prefix); emit(257);
+          if (bitCount > 0) bytes.push(bitBuf & 255);
+
+          const blocks = [8];
+          for (let i = 0; i < bytes.length; i += 255) {
+            const len = Math.min(255, bytes.length - i);
+            blocks.push(len);
+            for (let j = 0; j < len; j++) blocks.push(bytes[i + j]);
+          }
+          blocks.push(0);
+          parts.push(new Uint8Array(blocks));
+        }
+        parts.push(new Uint8Array([0x3b]));
+        return new Blob(parts, { type: 'image/gif' });
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+
+      function checkCanvasExportable() {
+        const testC = document.createElement('canvas');
+        testC.width = 4; testC.height = 4;
+        const tCtx = testC.getContext('2d');
+        if (layerEls[0] && layerEls[0].img.naturalWidth) {
+          tCtx.drawImage(layerEls[0].img, 0, 0, 4, 4);
+          tCtx.getImageData(0, 0, 1, 1); // Throws SecurityError if file:// tainted
+        }
+      }
+
+      btnRunGif.addEventListener('click', async () => {
+        try {
+          checkCanvasExportable();
+        } catch (err) {
+          setExportStatus('当前以 file:// 打开外部图层文件，受浏览器跨域限制无法直接读取 Canvas。请改用单文件内联版 HTML，或在目录运行本地服务（如 python3 -m http.server）后打开导出。', null, true);
+          return;
+        }
+        btnRunGif.disabled = btnRunVideo.disabled = true;
+        try {
+          const [rawW, rawH] = resolveExportDimensions();
+          const scaleCap = Math.min(1, 720 / Math.max(rawW, rawH));
+          const w = Math.round(rawW * scaleCap / 2) * 2;
+          const h = Math.round(rawH * scaleCap / 2) * 2;
+          const duration = Number(document.getElementById('exp-duration').value) || 4;
+          const fps = 18;
+          const total = Math.round(duration * fps);
+          const off = document.createElement('canvas');
+          off.width = w; off.height = h;
+          const offCtx = off.getContext('2d', { willReadFrequently: true });
+          const frames = [];
+
+          for (let i = 0; i < total; i++) {
+            drawSeamlessFrame(offCtx, w, h, i / total, duration);
+            frames.push(offCtx.getImageData(0, 0, w, h).data);
+            setExportStatus('正在渲染帧 ' + (i + 1) + ' / ' + total + ' (' + w + '×' + h + ')...', ((i + 1) / total) * 75);
+            await new Promise((r) => setTimeout(r, 0));
+          }
+          setExportStatus('正在进行 256 色量化与 LZW 编码...', 85);
+          await new Promise((r) => setTimeout(r, 20));
+          const blob = encodeGifBlob(frames, w, h, fps);
+          triggerDownload(blob, 'parallax_25d_loop.gif');
+          setExportStatus('GIF 导出完成（' + (blob.size / 1024 / 1024).toFixed(2) + ' MB，' + w + '×' + h + '）！', 100);
+        } catch (err) {
+          setExportStatus('导出失败：' + err.message, null, true);
+        } finally {
+          btnRunGif.disabled = btnRunVideo.disabled = false;
+        }
+      });
+
+      btnRunVideo.addEventListener('click', async () => {
+        if (typeof MediaRecorder === 'undefined') {
+          setExportStatus('当前浏览器不支持 MediaRecorder，请改用命令行脚本 export_media.mjs 导出 MP4。', null, true);
+          return;
+        }
+        try {
+          checkCanvasExportable();
+        } catch (err) {
+          setExportStatus('当前以 file:// 打开外部图层文件，受浏览器安全限制无法录制 Canvas。请改用单文件内联版 HTML 或通过 http://localhost 打开后导出。', null, true);
+          return;
+        }
+        btnRunGif.disabled = btnRunVideo.disabled = true;
+        try {
+          const [w, h] = resolveExportDimensions();
+          const duration = Number(document.getElementById('exp-duration').value) || 6;
+          const off = document.createElement('canvas');
+          off.width = w; off.height = h;
+          const offCtx = off.getContext('2d');
+
+          const mime = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm']
+            .find((m) => MediaRecorder.isTypeSupported(m)) || '';
+          const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+          const stream = off.captureStream(60);
+          const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 10000000 } : undefined);
+          const chunks = [];
+          rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+          const donePromise = new Promise((resolve) => {
+            rec.onstop = () => resolve(new Blob(chunks, { type: mime || 'video/webm' }));
+          });
+
+          rec.start();
+          const t0 = performance.now();
+          const durMs = duration * 1000;
+          await new Promise((resolve) => {
+            function step(now) {
+              const elapsed = now - t0;
+              const u = Math.min(1, elapsed / durMs);
+              drawSeamlessFrame(offCtx, w, h, u % 1, duration);
+              setExportStatus('正在录制 60fps 循环壁纸 (' + (elapsed / 1000).toFixed(1) + 's / ' + duration + 's)...', u * 100);
+              if (elapsed < durMs) requestAnimationFrame(step);
+              else resolve();
+            }
+            requestAnimationFrame(step);
+          });
+
+          rec.stop();
+          const blob = await donePromise;
+          triggerDownload(blob, 'parallax_25d_wallpaper.' + ext);
+          setExportStatus('视频导出完成（' + (blob.size / 1024 / 1024).toFixed(2) + ' MB，.' + ext + '）！', 100);
+        } catch (err) {
+          setExportStatus('录制失败：' + err.message, null, true);
+        } finally {
+          btnRunGif.disabled = btnRunVideo.disabled = false;
+        }
+      });
+
+      // Main 60fps Interactive Loop
+      const startTs = performance.now();
+      function tick(now) {
+        if (!document.hidden) {
+          const tSec = (now - startTs) * 0.001;
+          const preset = PRESETS[state.intensity] || PRESETS.medium;
+
+          const idleWeight = Math.min(1, Math.max(0, (now - state.lastPointerTime - 1200) / 2200));
+          const driftX = state.autoDrift ? Math.sin(tSec * 0.55) * preset.driftAmp : 0;
+          const driftY = state.autoDrift ? Math.sin(tSec * 1.1) * preset.driftAmp * 0.55 : 0;
+
+          const targetX = state.autoDrift
+            ? state.pointerX * (1 - idleWeight * 0.65) + driftX * (0.35 + idleWeight * 0.65)
+            : state.pointerX;
+          const targetY = state.autoDrift
+            ? state.pointerY * (1 - idleWeight * 0.65) + driftY * (0.35 + idleWeight * 0.65)
+            : state.pointerY;
+
+          state.smoothX += (targetX - state.smoothX) * 0.075;
+          state.smoothY += (targetY - state.smoothY) * 0.075;
+
+          const targetExploded = state.exploded ? 1 : 0;
+          state.explodedProgress += (targetExploded - state.explodedProgress) * 0.1;
+          if (Math.abs(targetExploded - state.explodedProgress) < 0.001) state.explodedProgress = targetExploded;
+          state.smoothOrbitX += (state.orbitX - state.smoothOrbitX) * 0.14;
+          state.smoothOrbitY += (state.orbitY - state.smoothOrbitY) * 0.14;
+
+          const ep = state.explodedProgress;
+          const tiltY = state.smoothX * preset.tiltY;
+          const tiltX = -state.smoothY * preset.tiltX;
+          const breathe = state.autoDrift ? 1 + 0.012 * (1 - Math.cos(tSec * 0.55)) : 1;
+
+          const curScale = 1 * (1 - ep) + 0.76 * ep;
+          const curRotX = tiltX * (1 - ep) + state.smoothOrbitX * ep;
+          const curRotY = tiltY * (1 - ep) + state.smoothOrbitY * ep;
+          stage.style.transform =
+            'scale(' + curScale.toFixed(4) + ') rotateX(' + curRotX.toFixed(3) + 'deg) rotateY(' + curRotY.toFixed(3) + 'deg)';
+
+          const gap = Math.min(82, Math.max(46, 260 / Math.max(1, layerEls.length)));
+          const mid = (layerEls.length - 1) * 0.5;
+
+          layerEls.forEach((item, i) => {
+            const m = item.meta.motion || {};
+            const depth = item.meta.depth ?? 0.5;
+            const freq = (m.freq ?? 0.5) * Math.PI * 2;
+            const phase = m.phase ?? 0;
+
+            const bx = reducedMotion ? 0 : (m.bobX || 0) * Math.cos(tSec * freq + phase);
+            const by = reducedMotion ? 0 : (m.bobY || 0) * Math.sin(tSec * freq + phase);
+            const rot = reducedMotion ? 0 : (m.rotDeg || 0) * Math.sin(tSec * freq + phase);
+
+            const tx = (-state.smoothX * preset.shiftX * depth + bx) * (1 - ep);
+            const ty = (-state.smoothY * preset.shiftY * depth + by) * (1 - ep);
+            const tz = ((i - mid) * gap) * ep;
+            const normalScale = preset.overscan * (1 + (breathe - 1) * (0.5 + depth * 0.9));
+            const layerScale = normalScale * (1 - ep) + 1.0 * ep;
+            const curRotZ = rot * (1 - ep);
+
+            item.el.style.transform =
+              'translate3d(' + tx.toFixed(2) + 'px, ' + ty.toFixed(2) + 'px, ' + tz.toFixed(2) + 'px) ' +
+              'scale(' + layerScale.toFixed(4) + ') ' +
+              (Math.abs(curRotZ) > 0.005 ? 'rotate(' + curRotZ.toFixed(3) + 'deg)' : '');
+
+            if (m.alphaPulse && !reducedMotion && state.visible[i] && ep < 0.5) {
+              const a = (1 - m.alphaPulse) + m.alphaPulse * (0.5 + 0.5 * Math.sin(tSec * freq * 1.5 + phase));
+              item.el.style.opacity = a.toFixed(3);
+            } else {
+              item.el.style.opacity = state.visible[i] ? '1' : '0';
+            }
+          });
+        }
+        requestAnimationFrame(tick);
+      }
+
+      syncUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
