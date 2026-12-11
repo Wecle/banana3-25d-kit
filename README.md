@@ -2,7 +2,7 @@
 
 # banana3-25d-kit
 
-**Turn a single flat image or text prompt into a 2.5D HTML preview, webpage Hero banner, live wallpaper, or seamless-loop GIF/MP4.**
+**Turn a single flat image or text prompt into a 2.5D HTML preview, 3D pop-out card, Dolly Zoom reel, webpage Hero banner, live wallpaper, or seamless-loop GIF/MP4.**
 
 **English** | [简体中文](README.zh-CN.md)
 
@@ -18,11 +18,11 @@
 
 | Capability | Description |
 | :--- | :--- |
-| **Image or Text Input** | Split an existing image into 3–5 transparent depth layers, or generate a balanced key visual from text and decompose it automatically. |
-| **Interactive 2.5D Preview** | Self-contained single-file HTML preserving original artwork pixels, with calm motion defaults, live trajectory/amplitude/speed controls, 3D exploded layer view, and checkerboard layer QA. |
-| **Webpage Hero Banner** | Full-screen responsive landing Hero with pointer & scroll parallax, readability shading, and optional 3D headline layering behind foreground subjects. |
-| **Live Wallpapers** | Interactive desktop wallpapers ready for Wallpaper Engine, Lively Wallpaper, and Plash with live motion sliders, plus smooth 60fps looping MP4 exports (`1920x1080` desktop / `1080x1920` mobile). |
-| **One-Click Browser Export** | Export looping video (MP4/WebM), seamless GIF, Wallpaper Engine packages, or an all-in-one ZIP archive directly from the preview page with your tuned motion settings. |
+| **Smart RGBA Layering & Cleanup** | Splits an existing image (with automatic solid-border trimming) or a text-generated key visual into pixel-aligned transparent depth layers, cleaning faint edge haze and scaling halos automatically. |
+| **Multi-Mode 2.5D Preview** | Self-contained portable HTML preserving native artwork pixels, with switchable **Standard Parallax**, **3D Pop-Out Card**, and **Spatial Depth Lockscreen Clock** views, plus **7 camera trajectories** including **Dolly Zoom**. |
+| **Live Layer Tuning & Alignment QA** | Fine-tune each layer's depth, blur, visibility, and stacking order directly in the browser, drag-and-drop PNGs to swap any layer, scrub the continuous **3D Exploded Spread** slider, inspect pixel alignment via Split/Difference comparison, and save your tuned configuration as a new single-file HTML. |
+| **Cinema-Grade Webpage Hero** | Full-screen responsive landing Hero with scroll-revealed header, subject-matched typography presets, horizon lock for grounded architecture, parting foreground frames, rising depth-sandwiched headlines, background-only atmosphere scroll grading, and one-click React/HTML code copy. |
+| **Live Wallpapers & One-Click Export** | Ready for Wallpaper Engine, Lively Wallpaper, and Plash with live sliders, plus calm 60fps looping MP4 wallpapers (`1920x1080` desktop / `1080x1920` mobile), seamless GIFs, lightweight WebP-inlined HTML, and an all-in-one ZIP bundle right from the browser. |
 
 ---
 
@@ -45,8 +45,8 @@
 ### Requirements
 
 - **Agent**: [Google Antigravity](https://antigravity.google/) with built-in Nano Banana 3
-- **Node.js 18+**: Powers the included layer verification and media export helpers
-- **FFmpeg** *(optional)*: Enables CLI 60fps MP4 wallpapers and palette-optimized HD GIFs
+- **Node.js 18+**: Powers the included layer cleanup, verification, and media export helpers
+- **FFmpeg** *(optional)*: Enables CLI 60fps MP4 wallpapers, palette-optimized HD GIFs, and lightweight WebP single-file HTML compression
 
 ### Installation
 
@@ -90,12 +90,14 @@ Drop an image into Antigravity—or start directly with a text description:
 
 | Output | Example Prompt |
 | :--- | :--- |
-| **2.5D HTML Preview** | `Use banana3-25d-kit to turn this image into an interactive 2.5D HTML preview.` |
-| **Webpage Hero Banner** | `Use banana3-25d-kit to create a 2.5D Hero banner for a coastal coffee brand, with the display title layered behind the foreground subject.` |
-| **Live Wallpaper & GIF** | `Turn this artwork into a Wallpaper Engine live wallpaper, a calm 60fps MP4 wallpaper, a seamless-loop GIF, and an all-in-one ZIP bundle.` |
+| **2.5D Preview / 3D Card** | `Use banana3-25d-kit to turn this image into an interactive 2.5D HTML preview and 3D pop-out card.` |
+| **Dolly Zoom Reel (2 Layers)** | `Use banana3-25d-kit to turn this photo into a Hitchcock Dolly Zoom 2.5D preview and seamless looping GIF.` |
+| **Spatial Lockscreen Wallpaper** | `Turn this portrait image into a mobile depth-clock lockscreen preview and calm 60fps vertical MP4 wallpaper.` |
+| **Webpage Hero Banner** | `Use banana3-25d-kit to create a 2.5D architectural Hero banner with horizon lock, parting foreground pillars, and a rising layered title.` |
+| **Live Wallpaper & Bundle** | `Turn this artwork into a Wallpaper Engine live wallpaper, a calm 60fps MP4 wallpaper, a seamless-loop GIF, and an all-in-one ZIP bundle.` |
 
 > [!NOTE]
-> Every generated HTML embeds all depth layers inside a single portable file—double-click to preview, fine-tune camera trajectory/amplitude/speed, and export video, GIF, Wallpaper Engine packages, or a complete ZIP bundle right in your browser.
+> Every generated HTML embeds all depth layers inside a single portable file—double-click to preview, switch between Standard Parallax, 3D Pop-Out Card, and Lockscreen Clock modes, tune layer depth/motion, swap layers by drag-and-drop, and export video, GIF, updated HTML, Wallpaper Engine packages, or a complete ZIP bundle right in your browser.
 
 ---
 
@@ -105,14 +107,14 @@ Drop an image into Antigravity—or start directly with a text description:
 banana3-25d-kit/
 ├── SKILL.md                           # Main skill workflow & trigger metadata
 ├── assets/
-│   ├── preview-template.html          # Interactive 2.5D preview, live wallpaper & browser exporter
-│   ├── hero-template.html             # Webpage Hero banner with layered 3D typography
+│   ├── preview-template.html          # Multi-mode 2.5D preview, live layer tuner & browser exporter
+│   ├── hero-template.html             # Cinema-grade webpage Hero banner & React/HTML code export
 │   ├── wallpaper-project.json         # Wallpaper Engine manifest template
 │   └── showcase/                      # README demo GIF & showcase screenshots
 ├── references/
-│   ├── prompting-and-layering.md      # Composition & RGBA layer prompting guide
-│   └── web-parallax-engine.md         # Motion tuning, Hero layout & wallpaper reference
+│   ├── prompting-and-layering.md      # Composition, KEEP+INPAINT & RGBA layering guide
+│   └── web-parallax-engine.md         # View modes, Hero physics, wallpaper & export reference
 └── scripts/
-    ├── check_layers.mjs               # Layer dimension & transparency verifier
-    └── export_media.mjs               # Single-file HTML, MP4, GIF, Wallpaper & ZIP exporter
+    ├── check_layers.mjs               # Auto-crop, RGBA halo cleanup, sprite/flank split & contrast QA
+    └── export_media.mjs               # Single-file HTML (WebP/PNG), MP4, GIF, Wallpaper & ZIP exporter
 ```
