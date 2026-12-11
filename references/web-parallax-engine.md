@@ -26,12 +26,22 @@ List `SCENE_CONFIG.layers` in **painter's order** (back to front: `L1` first, cl
 - **`0.65 – 0.78`**: Hero subject / focal product / character (`L3`). Keep `blurPx: 0` for tack-sharp focus.
 - **`0.90 – 1.00`**: Extreme foreground framing (leaves, flowers, railing, bokeh props). Optional `blurPx: 0.4–1.0` simulates near-lens bokeh.
 
-### Intensity Presets (`low` / `medium` / `high`)
-| Tier | Overscan | Best For |
+### Intensity Presets & Motion Tuning (`low` / `medium` / `high`)
+Default presets are tuned for **calm, comfortable viewing** (smooth `14s` live cycle, `10s` default MP4 loop, `6s` default GIF loop), and users can fine-tune `trajectory`, `amplitude` (`0.2`–`2.0`), and `speed` (`0.25`–`2.0`) live in the preview toolbar or via CLI flags:
+
+| Tier | Base Overscan | Best For |
 | :--- | :--- | :--- |
-| **`low`** | `1.08–1.09` | Tightly cropped portraits, SaaS product heroes, calm minimal desktop wallpapers |
-| **`medium`** *(default)* | `1.14–1.15` | Balanced cinematic 2.5D parallax for most illustrations, heroes, and wallpapers |
-| **`high`** | `1.22–1.23` | Dramatic anime/fantasy landscapes with generous outer margin |
+| **`low`** | `1.05` | Tightly cropped portraits, SaaS product heroes, ultra-calm ambient desktop wallpapers |
+| **`medium`** *(default)* | `1.08` | Balanced smooth 2.5D parallax for most illustrations, heroes, and daily live wallpapers |
+| **`high`** | `1.13` | Deeper stereoscopic showcase scenes with generous outer margins |
+
+Supported camera trajectories (`trajectory`):
+- `orbit` *(default)* — gentle single-harmonic elliptical glide (smooth & comfortable)
+- `horizontal` — cinema slider left-right pan
+- `breathe` — subtle Z-axis dolly push-in & pull-out
+- `figure8` — gentle infinity figure-8 motion
+- `arc` — soft pendulum arc sway
+- `still` — pointer-reactive only (falls back to `horizontal` during video/GIF export)
 
 ### Per-Layer Living Micro-Motion (`motion`)
 Use on floating/living elements (clouds, lanterns, fairies, foliage, floating hardware); never wobble static ground or rigid buildings:
@@ -81,14 +91,15 @@ Set `backdropTitle: null` when the subject has no clean upper silhouette contras
 1. **Wallpaper Engine (Windows)**:
    - Run `export_media.mjs --html <task_dir>/index.html --wallpaper-project --gif <task_dir>/preview.gif` to generate `project.json` + animated thumbnail.
    - In Wallpaper Engine → Open Wallpaper → select `project.json` (or `index.html?wallpaper=1`).
-   - Built-in `window.wallpaperPropertyListener` automatically binds Wallpaper Engine's right-hand UI controls to `intensity` and `autodrift`!
+   - Built-in `window.wallpaperPropertyListener` automatically binds Wallpaper Engine's right-hand UI controls to `intensity`, `trajectory`, `amplitude`, `speed`, and `autodrift`!
 2. **Lively Wallpaper (Windows)**: drag-and-drop `index.html` (with `wallpaperMode: true` or open `?wallpaper=1`) or `standalone_25d.html`.
 3. **Plash (macOS)**: point Plash to `file://<task_dir>/index.html?wallpaper=1` (enable "Allow Browsing" if mouse parallax is desired).
 
 ### Seamless-Loop Video Wallpaper (MP4 / WebM)
 For macOS Aerial/video wallpaper apps, Android video wallpapers, or iOS Live Photo converters:
-- Desktop 16:9: `--mp4 output/wallpaper_desktop_60fps.mp4 --size 1920x1080 --fps 60 --duration 6`
-- Phone 9:16: `--mp4 output/wallpaper_phone_60fps.mp4 --size 1080x1920 --fps 60 --duration 6`
+- Desktop 16:9: `--mp4 output/wallpaper_desktop_60fps.mp4 --size 1920x1080 --fps 60 --duration 10 --trajectory orbit`
+- Phone 9:16: `--mp4 output/wallpaper_phone_60fps.mp4 --size 1080x1920 --fps 60 --duration 10 --trajectory horizontal`
+- All-in-one `.zip` bundle (includes HTML preview, `hero.html` if present, `layers/`, `project.json`, `preview.gif`, GIF & MP4): `--zip output/banana3_25d_bundle.zip`
 - All exported loops quantize camera orbit (`sin(θ)`, `sin(2θ)`, `1 - cos(θ)`) and layer micro-motion harmonics to exact integer cycles over `duration`, delivering a **smooth seamless loop** built purely from the native RGBA layers.
 
 ---

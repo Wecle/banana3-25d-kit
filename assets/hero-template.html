@@ -589,9 +589,9 @@
     (function () {
       const cfg = window.SCENE_CONFIG;
       const PRESETS = {
-        low:    { shiftX: 18, shiftY: 10, tiltX: 1.5, tiltY: 2.2, scrollFactor: 0.18, overscan: 1.09 },
-        medium: { shiftX: 36, shiftY: 18, tiltX: 2.8, tiltY: 4.0, scrollFactor: 0.30, overscan: 1.15 },
-        high:   { shiftX: 58, shiftY: 28, tiltX: 4.2, tiltY: 6.0, scrollFactor: 0.42, overscan: 1.22 }
+        low:    { shiftX: 12, shiftY: 6,  tiltX: 0.8, tiltY: 1.2, scrollFactor: 0.16, overscan: 1.06 },
+        medium: { shiftX: 22, shiftY: 11, tiltX: 1.4, tiltY: 2.1, scrollFactor: 0.26, overscan: 1.09 },
+        high:   { shiftX: 36, shiftY: 18, tiltX: 2.4, tiltY: 3.4, scrollFactor: 0.36, overscan: 1.15 }
       };
 
       const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -803,19 +803,19 @@
           const heroH = Math.max(1, heroEl.offsetHeight);
           const clampedScrollY = state.scrollParallax ? Math.min(heroH, Math.max(0, window.scrollY)) : 0;
 
-          const idleWeight = Math.min(1, Math.max(0, (now - state.lastPointerTime - 1400) / 2200));
-          const driftX = state.autoDrift ? Math.sin(tSec * 0.48) * 0.42 : 0;
-          const driftY = state.autoDrift ? Math.sin(tSec * 0.96) * 0.24 : 0;
+          const idleWeight = Math.min(1, Math.max(0, (now - state.lastPointerTime - 1500) / 2400));
+          const driftX = state.autoDrift ? Math.sin(tSec * 0.34) * 0.36 : 0;
+          const driftY = state.autoDrift ? Math.cos(tSec * 0.34) * 0.16 : 0;
 
           const targetX = state.autoDrift
-            ? state.pointerX * (1 - idleWeight * 0.65) + driftX * (0.35 + idleWeight * 0.65)
+            ? state.pointerX * (1 - idleWeight * 0.7) + driftX * (0.3 + idleWeight * 0.7)
             : state.pointerX;
           const targetY = state.autoDrift
-            ? state.pointerY * (1 - idleWeight * 0.65) + driftY * (0.35 + idleWeight * 0.65)
+            ? state.pointerY * (1 - idleWeight * 0.7) + driftY * (0.3 + idleWeight * 0.7)
             : state.pointerY;
 
-          state.smoothX += (targetX - state.smoothX) * 0.07;
-          state.smoothY += (targetY - state.smoothY) * 0.07;
+          state.smoothX += (targetX - state.smoothX) * 0.055;
+          state.smoothY += (targetY - state.smoothY) * 0.055;
 
           const targetEp = state.exploded ? 1 : 0;
           state.explodedProgress += (targetEp - state.explodedProgress) * 0.1;

@@ -9,7 +9,7 @@
     "properties": {
       "intensity": {
         "order": 1,
-        "text": "景深强度 / Depth Intensity",
+        "text": "景深档位 / Depth Tier",
         "type": "combo",
         "value": "medium",
         "options": [
@@ -18,8 +18,38 @@
           { "label": "高 / High", "value": "high" }
         ]
       },
-      "autodrift": {
+      "trajectory": {
         "order": 2,
+        "text": "运镜轨迹 / Camera Motion",
+        "type": "combo",
+        "value": "orbit",
+        "options": [
+          { "label": "柔和椭圆 / Gentle Orbit", "value": "orbit" },
+          { "label": "水平滑轨 / Horizontal Pan", "value": "horizontal" },
+          { "label": "呼吸推拉 / Dolly Breathe", "value": "breathe" },
+          { "label": "8 字缓游 / Figure-8", "value": "figure8" },
+          { "label": "弧形摇移 / Pendulum Arc", "value": "arc" },
+          { "label": "仅跟随鼠标 / Pointer Only", "value": "still" }
+        ]
+      },
+      "amplitude": {
+        "order": 3,
+        "text": "晃动幅度 / Amplitude (%)",
+        "type": "slider",
+        "min": 20,
+        "max": 200,
+        "value": 100
+      },
+      "speed": {
+        "order": 4,
+        "text": "运镜速度 / Speed (%)",
+        "type": "slider",
+        "min": 25,
+        "max": 200,
+        "value": 100
+      },
+      "autodrift": {
+        "order": 5,
         "text": "自动运镜 / Auto Drift",
         "type": "bool",
         "value": true

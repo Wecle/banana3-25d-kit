@@ -21,10 +21,10 @@ description: >-
 All-in-one 2.5D creation kit built on Antigravity's `image-generator` (Nano Banana 3) native 4-channel RGBA layer decomposition, native HTML/CSS 3D/JS rendering, and Node.js standard-library helpers.
 
 One RGBA layer decomposition powers **every** output format simultaneously:
-- **Interactive 2.5D HTML Preview (`preview`)** — [preview-template.html](./assets/preview-template.html): framed/fullscreen viewer presenting pure native RGBA artwork pixels, with mouse/gyro parallax, autonomous cinema drift, **3D Exploded Layer Stack**, **Checkerboard Layer QA**, and **in-browser one-click seamless GIF & Video export**.
-- **Webpage Hero Banner (`hero`)** — [hero-template.html](./assets/hero-template.html): production `100svh` landing Hero with optional navbar, directional readability scrim, gap-free scroll + mouse parallax, optional **3D Z-interleaved display title** behind foreground subjects, and `?debug=1` (`Shift+D`) QA mode.
-- **Live Wallpaper (`wallpaper`)** — interactive HTML wallpaper (`index.html?wallpaper=1` + Wallpaper Engine `project.json` exposing live property sliders) **and/or** seamless-loop 60fps H.264 MP4 (`1920×1080` desktop / `1080×1920` phone lockscreen).
-- **Seamless-Loop GIF (`gif`)** — mathematically closed-loop GIF exported via [export_media.mjs](./scripts/export_media.mjs) (using `ffmpeg` 2-pass `palettegen`+`paletteuse` when installed, or the built-in pure-JS Median-Cut + LZW encoder) and also exportable directly inside the browser.
+- **Interactive 2.5D HTML Preview (`preview`)** — [preview-template.html](./assets/preview-template.html): clean full-focus viewer presenting pure native RGBA artwork pixels, with calm anti-nausea camera defaults, mouse/gyro parallax, configurable **camera trajectory** (`orbit` / `horizontal` / `breathe` / `figure8` / `arc` / `still`), **amplitude** (`20%–200%`), **speed** (`0.25×–2.0×`), **3D Exploded Layer Stack**, **Checkerboard Layer QA**, and in-browser one-click export for **MP4/WebM video, GIF, Wallpaper Engine `.zip`, and an All-in-One `.zip` bundle**.
+- **Webpage Hero Banner (`hero`)** — [hero-template.html](./assets/hero-template.html): production `100svh` landing Hero with optional navbar, directional readability scrim, smooth scroll + mouse parallax, optional **3D Z-interleaved display title** behind foreground subjects, and `?debug=1` (`Shift+D`) QA mode.
+- **Live Wallpaper (`wallpaper`)** — interactive HTML wallpaper (`index.html?wallpaper=1` + Wallpaper Engine `project.json` exposing live controls for depth tier, trajectory, amplitude, speed, and auto-drift) **and/or** calm 60fps seamless-loop H.264 MP4 (`1920×1080` desktop / `1080×1920` phone lockscreen, default `10s` smooth loop).
+- **Seamless-Loop GIF & All-in-One ZIP (`gif` / `zip`)** — mathematically closed-loop GIF and complete `.zip` delivery bundle exported via [export_media.mjs](./scripts/export_media.mjs) (`ffmpeg` 2-pass `palettegen`+`paletteuse` or built-in pure-JS LZW encoder) and also directly from the browser preview.
 
 ## Input Modes
 
@@ -110,22 +110,25 @@ Read [web-parallax-engine.md](./references/web-parallax-engine.md) when customiz
    - Use `edit_file` to update ONLY the `// >>> SCENE_CONFIG_START` ... `// <<< SCENE_CONFIG_END` block: calibrate layer `depth`, optional subtle `blurPx` on `L1`, gentle organic `motion` only on floating/living elements, palette-matched accent/theme colors, and (in Hero mode) real domain copy + `layout`/`scrim`/`backdropTitle`. Do NOT inject synthetic Canvas particles, snow/rain generators, or decorative overlays—keep the visuals 100% pure native artwork pixels.
 
 2. **Export Live Wallpaper / GIF / Standalone HTML as requested** using [export_media.mjs](./scripts/export_media.mjs):
-   - **Seamless-loop GIF** (auto-uses `ffmpeg` 2-pass palettegen when installed, or built-in pure-JS LZW fallback):
+   - **Seamless-loop GIF** (`ffmpeg` 2-pass palettegen when installed, or built-in pure-JS LZW encoder):
      ```bash
      node "<SKILL_DIR>/scripts/export_media.mjs" --html "<task_dir>/index.html" \
-       --gif "<task_dir>/output/parallax_25d.gif" --gif-width 640 --gif-fps 20 --gif-duration 4
+       --gif "<task_dir>/output/parallax_25d.gif" --gif-width 640 --gif-fps 18 --gif-duration 6
      ```
-   - **60fps H.264 MP4 Live Wallpaper** (requires `ffmpeg`; pass `--size 1920x1080` for desktop or `--size 1080x1920` for phone lockscreen):
+   - **60fps H.264 MP4 Live Wallpaper** (calm `10s` smooth cycle by default; customize `--trajectory`, `--amplitude`, `--duration`, `--size 1920x1080` or `1080x1920`):
      ```bash
      node "<SKILL_DIR>/scripts/export_media.mjs" --html "<task_dir>/index.html" \
-       --mp4 "<task_dir>/output/wallpaper_25d_60fps.mp4" --fps 60 --duration 6
+       --mp4 "<task_dir>/output/wallpaper_25d_60fps.mp4" --trajectory orbit --amplitude 1.0 --fps 60 --duration 10
      ```
-   - **Wallpaper Engine Bundle** (writes `project.json` referencing `index.html?wallpaper=1` + animated `preview.gif`):
+   - **Wallpaper Engine Bundle + All-in-One ZIP** (packages `index.html`, `hero.html` if present, `layers/`, `project.json`, `preview.gif`, GIF & MP4 into one `.zip`):
      ```bash
      node "<SKILL_DIR>/scripts/export_media.mjs" --html "<task_dir>/index.html" \
-       --wallpaper-project --gif "<task_dir>/preview.gif" --gif-width 512 --gif-fps 16 --gif-duration 4
+       --mp4 "<task_dir>/output/wallpaper_25d_60fps.mp4" \
+       --gif "<task_dir>/output/parallax_25d.gif" \
+       --wallpaper-project \
+       --zip "<task_dir>/output/banana3_25d_bundle.zip"
      ```
-   - **Single-File Standalone HTML** (inlines `layers/*.png` as Base64 so the user can double-click `standalone.html` over `file://` AND click the built-in "导出 GIF / 导出循环视频" buttons without CORS tainting):
+   - **Single-File Standalone HTML** (inlines `layers/*.png` as Base64 for portable sharing and direct `file://` in-browser export):
      ```bash
      node "<SKILL_DIR>/scripts/export_media.mjs" --html "<task_dir>/index.html" \
        --bundle-html "<task_dir>/output/standalone_25d.html"
@@ -134,6 +137,6 @@ Read [web-parallax-engine.md](./references/web-parallax-engine.md) when customiz
 
 ### Step 6 — Real Browser / Media QA & Delivery
 
-1. Open `<task_dir>/index.html` in a real browser (`ego-browser` or `browser` subagent if available) to confirm zero console errors, clean transparent edges, zero border leakage during pointer/scroll sweeps, readable Hero copy (desktop `1440×900` + mobile `390×844`), and clean `3D 拆层` separation.
+1. Open `<task_dir>/index.html` in a real browser (using the `browser` subagent or a local preview) to confirm clean rendering, smooth calm parallax, readable Hero copy (desktop `1440×900` + mobile `390×844`), and clean `3D 拆层` separation.
 2. If GIF or MP4 was exported, verify the file exists and size is reasonable (inspecting the GIF with `read_file` or verifying MP4 stream metadata via `ffprobe` if available).
 3. Deliver clickable links to all produced files (`index.html`, `output/*.gif`, `output/*.mp4`, `output/standalone_25d.html`, `project.json`, `prompts.md`, `layers/`) with concise usage notes (e.g., how to import into Wallpaper Engine/Lively/Plash, press `H` / `Shift+D`, or embed the Hero section).

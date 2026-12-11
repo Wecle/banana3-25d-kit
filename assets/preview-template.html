@@ -7,12 +7,12 @@
   <style>
     :root {
       --bg: #080a0f;
-      --surface: rgba(16, 20, 30, 0.74);
+      --surface: rgba(16, 20, 30, 0.78);
       --surface-border: rgba(255, 255, 255, 0.12);
       --text: #f3f6fc;
-      --text-muted: rgba(235, 241, 255, 0.64);
+      --text-muted: rgba(235, 241, 255, 0.66);
       --accent: #7dd3fc;
-      --accent-glow: rgba(125, 211, 252, 0.18);
+      --accent-glow: rgba(125, 211, 252, 0.14);
       --stage-radius: 18px;
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
     }
@@ -43,7 +43,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 28px 28px 86px;
+      padding: 20px 24px 82px;
       perspective: 1400px;
       transition: padding 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -55,7 +55,7 @@
 
     .stage-shell {
       position: relative;
-      width: min(100%, calc((100svh - 114px) * var(--aspect, 1.7778)));
+      width: min(100%, calc((100svh - 102px) * var(--aspect, 1.7778)));
       aspect-ratio: var(--aspect, 16 / 9);
       max-height: 100%;
       transform-style: preserve-3d;
@@ -165,51 +165,10 @@
     }
 
     /* Chrome hidden completely in ?wallpaper=1 live wallpaper mode */
-    body.mode-wallpaper .topbar,
     body.mode-wallpaper .hud,
-    body.mode-wallpaper .hud-unhide {
+    body.mode-wallpaper .hud-unhide,
+    body.mode-wallpaper .motion-popover {
       display: none !important;
-    }
-
-    .topbar {
-      position: fixed;
-      top: 16px;
-      left: 20px;
-      right: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      pointer-events: none;
-      z-index: 80;
-      transition: opacity 0.3s ease, transform 0.3s ease;
-    }
-
-    .title-pill {
-      pointer-events: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--surface-border);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      font-size: 13px;
-      color: var(--text);
-    }
-
-    .title-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 12px var(--accent);
-    }
-
-    .title-meta {
-      color: var(--text-muted);
-      font-size: 12px;
     }
 
     .hud {
@@ -239,10 +198,8 @@
       transform: translateX(-50%) translateY(16px);
     }
 
-    body.hud-hidden .topbar {
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(-12px);
+    body.hud-hidden .motion-popover {
+      display: none;
     }
 
     .hud-unhide {
@@ -316,7 +273,68 @@
       color: #bae6fd;
     }
 
-    /* Modals (Layer QA & Seamless GIF/Video Exporter) */
+    /* Motion Tuning Popover */
+    .motion-popover {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(360px, calc(100vw - 24px));
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: rgba(14, 18, 28, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      z-index: 92;
+      display: none;
+    }
+
+    .motion-popover.is-open {
+      display: block;
+    }
+
+    .ctrl-row {
+      margin-bottom: 12px;
+    }
+
+    .ctrl-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .ctrl-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .ctrl-label strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .ctrl-range {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .ctrl-select {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    /* Modals (Layer QA & Exporter) */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -338,7 +356,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .modal-header h2 {
@@ -402,10 +420,10 @@
       border-color: rgba(250, 204, 21, 0.55);
     }
 
-    /* Export Panel */
+    /* Export Dialog */
     .export-dialog {
       margin: auto;
-      width: min(460px, 100%);
+      width: min(500px, 100%);
       background: rgba(16, 20, 32, 0.96);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 20px;
@@ -413,26 +431,21 @@
       box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
     }
 
-    .export-field {
-      margin-bottom: 14px;
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
     }
 
-    .export-field label {
-      display: block;
+    .export-summary {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       font-size: 12px;
       color: var(--text-muted);
-      margin-bottom: 6px;
-    }
-
-    .export-select {
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 13px;
+      margin-bottom: 14px;
+      line-height: 1.5;
     }
 
     .export-actions {
@@ -442,31 +455,36 @@
       margin-top: 16px;
     }
 
-    .export-primary {
+    .export-btn {
       appearance: none;
-      border: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 12px;
-      padding: 11px 14px;
+      padding: 11px 12px;
       font-family: inherit;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      background: var(--accent);
-      color: #05131f;
-      transition: filter 0.2s ease, opacity 0.2s ease;
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      transition: filter 0.2s ease, background 0.2s ease, opacity 0.2s ease;
     }
 
-    .export-primary:hover:not(:disabled) {
+    .export-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .export-btn.is-primary {
+      grid-column: 1 / -1;
+      border: none;
+      background: var(--accent);
+      color: #05131f;
+    }
+
+    .export-btn.is-primary:hover:not(:disabled) {
       filter: brightness(1.08);
     }
 
-    .export-primary.is-secondary {
-      background: rgba(255, 255, 255, 0.11);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-    }
-
-    .export-primary:disabled {
+    .export-btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
@@ -505,28 +523,43 @@
 
     @media (max-width: 640px) {
       .viewport {
-        padding: 64px 12px 78px;
+        padding: 14px 12px 78px;
       }
-      .title-meta {
-        display: none;
+      .export-grid,
+      .export-actions {
+        grid-template-columns: 1fr;
       }
     }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="title-pill">
-      <span class="title-dot"></span>
-      <strong id="scene-title">2.5D Parallax Scene</strong>
-      <span class="title-meta" id="scene-meta"></span>
-    </div>
-  </header>
-
   <main class="viewport" id="viewport">
     <div class="stage-shell" id="stage-shell">
       <div class="stage" id="stage"></div>
     </div>
   </main>
+
+  <div class="motion-popover" id="motion-popover" aria-label="Motion Settings">
+    <div class="ctrl-row">
+      <div class="ctrl-label"><span>运动轨迹</span><strong id="lbl-trajectory">柔和椭圆</strong></div>
+      <select class="ctrl-select" id="ctrl-trajectory">
+        <option value="orbit">柔和椭圆（推荐 · 防晕舒缓）</option>
+        <option value="horizontal">水平滑轨（左右轻移）</option>
+        <option value="breathe">呼吸推拉（纵深微缩）</option>
+        <option value="figure8">8 字缓游（电影轨迹）</option>
+        <option value="arc">弧形摇移（钟摆弧线）</option>
+        <option value="still">静止待机（仅跟随鼠标）</option>
+      </select>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-label"><span>晃动幅度</span><strong id="lbl-amplitude">100%</strong></div>
+      <input class="ctrl-range" id="ctrl-amplitude" type="range" min="20" max="200" step="5" value="100" />
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-label"><span>运镜速度</span><strong id="lbl-speed">1.0×</strong></div>
+      <input class="ctrl-range" id="ctrl-speed" type="range" min="0.25" max="2.0" step="0.05" value="1.0" />
+    </div>
+  </div>
 
   <nav class="hud" aria-label="2.5D Preview Controls">
     <div class="hud-group" role="group" aria-label="Depth Intensity">
@@ -536,11 +569,12 @@
     </div>
     <div class="hud-sep"></div>
     <button class="hud-btn" id="btn-drift">自动运镜</button>
+    <button class="hud-btn" id="btn-motion">运镜设置</button>
     <button class="hud-btn" id="btn-exploded">3D 拆层</button>
     <button class="hud-btn" id="btn-qa">图层检查</button>
     <button class="hud-btn" id="btn-fill">铺满视口</button>
     <div class="hud-sep"></div>
-    <button class="hud-btn is-accent" id="btn-export">导出 GIF/视频</button>
+    <button class="hud-btn is-accent" id="btn-export">导出</button>
     <button class="hud-btn" id="btn-hide" title="快捷键 H">隐藏栏</button>
   </nav>
 
@@ -554,39 +588,44 @@
     <div class="qa-grid" id="qa-grid"></div>
   </section>
 
-  <section class="modal-overlay" id="export-overlay" aria-label="Seamless GIF & Live Wallpaper Exporter">
+  <section class="modal-overlay" id="export-overlay" aria-label="Export MP4, GIF, Wallpaper Engine & Bundle">
     <div class="export-dialog">
       <div class="modal-header">
-        <h2>导出无缝循环 GIF / 动态壁纸视频</h2>
+        <h2>导出视频 / GIF / 动态壁纸 / 全套压缩包</h2>
         <button class="hud-btn is-active" id="btn-export-close">关闭</button>
       </div>
-      <div class="export-field">
-        <label for="exp-size">输出尺寸与比例</label>
-        <select class="export-select" id="exp-size">
-          <option value="gif-640">轻巧动图（宽 640px · 原画比例，推荐 GIF）</option>
-          <option value="auto-1280">高清展示（长边 1280px · 原画比例）</option>
-          <option value="desktop-1080p">桌面壁纸（1920 × 1080 · 16:9）</option>
-          <option value="phone-1080p">手机竖屏壁纸（1080 × 1920 · 9:16）</option>
-        </select>
-      </div>
-      <div class="export-field">
-        <label for="exp-duration">无缝循环周期</label>
-        <select class="export-select" id="exp-duration">
-          <option value="4">4 秒（适合 GIF / 社媒）</option>
-          <option value="6" selected>6 秒（适合动态壁纸）</option>
-          <option value="8">8 秒（舒缓慢镜壁纸）</option>
-        </select>
+      <div class="export-summary" id="export-summary"></div>
+      <div class="export-grid">
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>输出尺寸</span></div>
+          <select class="ctrl-select" id="exp-size">
+            <option value="desktop-1080p">桌面壁纸 (1920 × 1080)</option>
+            <option value="phone-1080p">手机竖屏壁纸 (1080 × 1920)</option>
+            <option value="auto-1280" selected>高清展示 (长边 1280px)</option>
+            <option value="gif-640">轻巧动图 (宽 640px)</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label"><span>循环周期（越长越舒缓）</span></div>
+          <select class="ctrl-select" id="exp-duration">
+            <option value="6">6 秒（紧凑循环）</option>
+            <option value="10" selected>10 秒（推荐 · 舒缓防晕）</option>
+            <option value="14">14 秒（极慢治愈壁纸）</option>
+          </select>
+        </div>
       </div>
       <div class="export-actions">
-        <button class="export-primary" id="btn-run-gif">导出无缝 GIF</button>
-        <button class="export-primary is-secondary" id="btn-run-video">导出循环视频</button>
+        <button class="export-btn" id="btn-run-video">导出循环视频 (MP4/WebM)</button>
+        <button class="export-btn" id="btn-run-gif">导出无缝 GIF</button>
+        <button class="export-btn" id="btn-run-we">导出 Wallpaper Engine 包 (.zip)</button>
+        <button class="export-btn is-primary" id="btn-run-all">一键导出全套压缩包 (.zip · 含以上全部)</button>
       </div>
       <div class="export-progress" id="exp-progress"><div class="export-progress-fill" id="exp-progress-fill"></div></div>
-      <p class="export-status" id="exp-status">提示：导出采用严格整数周期算法，确保首尾帧无缝衔接；若需 Wallpaper Engine 交互壁纸，可直接加载 index.html?wallpaper=1。</p>
+      <p class="export-status" id="exp-status">所有导出都会自动应用当前「景深档位 / 运动轨迹 / 晃动幅度 / 运镜速度」配置。</p>
     </div>
   </section>
 
-  <script>
+  <script id="scene-config-script">
     // >>> SCENE_CONFIG_START
     // Customize this block for each artwork (kept inline so file:// works!)
     window.SCENE_CONFIG = {
@@ -595,38 +634,40 @@
       focalPoint: [50, 50],          // [x%, y%] focal anchor for Fill / Wallpaper / Video crop
       accentColor: "#7dd3fc",
       intensity: "medium",           // "low" | "medium" | "high"
+      trajectory: "orbit",           // "orbit" | "horizontal" | "breathe" | "figure8" | "arc" | "still"
+      amplitude: 1.0,                // 0.2 ~ 2.0 (1.0 = calm anti-nausea baseline)
+      speed: 1.0,                    // 0.25 ~ 2.0 (1.0 = ~14s smooth cycle)
       autoDrift: true,
       fillViewport: false,
       wallpaperMode: false,          // true or ?wallpaper=1 hides all UI for Live Wallpaper engines
       // Ordered back-to-front (painter's order).
-      // depth: 0.12 (far background) -> 1.0 (closest foreground)
       layers: [
         {
           id: "L1",
           name: "远景背景",
           src: "./layers/L1.png",
           depth: 0.14,
-          blurPx: 0.6
+          blurPx: 0.5
         },
         {
           id: "L2",
           name: "中景环境",
           src: "./layers/L2.png",
-          depth: 0.42
+          depth: 0.44
         },
         {
           id: "L3",
           name: "视觉主体",
           src: "./layers/L3.png",
           depth: 0.74,
-          motion: { bobY: 4, freq: 0.45 }
+          motion: { bobY: 2.5, freq: 0.3 }
         },
         {
           id: "L4",
           name: "前景框景",
           src: "./layers/L4.png",
-          depth: 1.0,
-          motion: { bobX: 3, rotDeg: 0.5, rotPivot: [50, 100], freq: 0.35 }
+          depth: 0.98,
+          motion: { bobX: 1.8, rotDeg: 0.3, rotPivot: [50, 100], freq: 0.25 }
         }
       ]
     };
@@ -639,15 +680,48 @@
       const urlParams = new URLSearchParams(window.location.search);
       const isWallpaper = Boolean(cfg.wallpaperMode) || urlParams.get('wallpaper') === '1';
 
+      // Calm, anti-nausea cinema presets
       const PRESETS = {
-        low:    { shiftX: 20, shiftY: 12, tiltX: 2.2, tiltY: 3.0, driftAmp: 0.35, overscan: 1.08, shiftRelX: 0.022, shiftRelY: 0.013 },
-        medium: { shiftX: 40, shiftY: 22, tiltX: 3.8, tiltY: 5.2, driftAmp: 0.48, overscan: 1.14, shiftRelX: 0.040, shiftRelY: 0.022 },
-        high:   { shiftX: 66, shiftY: 34, tiltX: 5.5, tiltY: 7.5, driftAmp: 0.60, overscan: 1.22, shiftRelX: 0.064, shiftRelY: 0.034 }
+        low:    { shiftX: 11, shiftY: 6,  tiltX: 0.7, tiltY: 1.0, overscan: 1.05, shiftRelX: 0.010, shiftRelY: 0.0055 },
+        medium: { shiftX: 20, shiftY: 10, tiltX: 1.2, tiltY: 1.8, overscan: 1.08, shiftRelX: 0.018, shiftRelY: 0.0095 },
+        high:   { shiftX: 34, shiftY: 17, tiltX: 2.1, tiltY: 3.0, overscan: 1.13, shiftRelX: 0.030, shiftRelY: 0.0155 }
       };
+
+      const TRAJECTORY_NAMES = {
+        orbit: '柔和椭圆',
+        horizontal: '水平滑轨',
+        breathe: '呼吸推拉',
+        figure8: '8 字缓游',
+        arc: '弧形摇移',
+        still: '静止待机'
+      };
+
+      // Strictly periodic camera trajectories for theta in [0, 2*PI)
+      function sampleTrajectory(type, theta, forExport) {
+        const mode = (forExport && type === 'still') ? 'horizontal' : type;
+        if (mode === 'still') return { x: 0, y: 0, dolly: 0 };
+        if (mode === 'horizontal') {
+          return { x: Math.sin(theta), y: 0, dolly: 0.005 * (1 - Math.cos(theta)) };
+        }
+        if (mode === 'breathe') {
+          return { x: Math.sin(theta) * 0.32, y: Math.cos(theta) * 0.16, dolly: 0.014 * (1 - Math.cos(theta)) };
+        }
+        if (mode === 'figure8') {
+          return { x: Math.sin(theta), y: Math.sin(2 * theta) * 0.36, dolly: 0.005 * (1 - Math.cos(theta)) };
+        }
+        if (mode === 'arc') {
+          return { x: Math.sin(theta), y: (1 - Math.cos(2 * theta)) * 0.22 - 0.22, dolly: 0.005 * (1 - Math.cos(theta)) };
+        }
+        // Default: gentle elliptical orbit (single harmonic, smooth & anti-nausea)
+        return { x: Math.sin(theta), y: Math.cos(theta) * 0.42, dolly: 0.006 * (1 - Math.cos(theta)) };
+      }
 
       const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const state = {
         intensity: cfg.intensity || 'medium',
+        trajectory: cfg.trajectory || 'orbit',
+        amplitude: typeof cfg.amplitude === 'number' ? cfg.amplitude : 1.0,
+        speed: typeof cfg.speed === 'number' ? cfg.speed : 1.0,
         autoDrift: reducedMotion ? false : cfg.autoDrift !== false,
         exploded: false,
         fillViewport: isWallpaper || Boolean(cfg.fillViewport),
@@ -664,6 +738,7 @@
         dragging: false,
         dragStartX: 0,
         dragStartY: 0,
+        phaseRad: 0,
         visible: cfg.layers.map(() => true)
       };
 
@@ -671,7 +746,6 @@
         document.body.classList.add('mode-wallpaper');
       }
 
-      // Theme & CSS variables
       const root = document.documentElement.style;
       root.setProperty('--aspect', String(cfg.aspectRatio || 16 / 9));
       if (cfg.accentColor) root.setProperty('--accent', cfg.accentColor);
@@ -679,15 +753,13 @@
         root.setProperty('--focal-x', cfg.focalPoint[0] + '%');
         root.setProperty('--focal-y', cfg.focalPoint[1] + '%');
       }
-
       document.title = cfg.title || '2.5D Parallax Preview';
-      document.getElementById('scene-title').textContent = cfg.title || '2.5D Parallax Preview';
-      document.getElementById('scene-meta').textContent = cfg.layers.length + ' RGBA Layers · Interactive 2.5D';
 
       const stage = document.getElementById('stage');
       const qaOverlay = document.getElementById('qa-overlay');
       const qaGrid = document.getElementById('qa-grid');
       const exportOverlay = document.getElementById('export-overlay');
+      const motionPopover = document.getElementById('motion-popover');
 
       // Build Layer DOM nodes
       const layerEls = cfg.layers.map((layer, idx) => {
@@ -757,6 +829,9 @@
       window.wallpaperPropertyListener = {
         applyUserProperties: function (props) {
           if (props.intensity && props.intensity.value) state.intensity = props.intensity.value;
+          if (props.trajectory && props.trajectory.value) state.trajectory = props.trajectory.value;
+          if (props.amplitude != null && props.amplitude.value != null) state.amplitude = Number(props.amplitude.value) / 100;
+          if (props.speed != null && props.speed.value != null) state.speed = Number(props.speed.value) / 100;
           if (props.autodrift != null) state.autoDrift = Boolean(props.autodrift.value);
           syncUI();
         }
@@ -793,6 +868,24 @@
         state.lastPointerTime = performance.now();
       }, { passive: true });
 
+      // Controls Sync
+      const ctrlTrajectory = document.getElementById('ctrl-trajectory');
+      const ctrlAmplitude = document.getElementById('ctrl-amplitude');
+      const ctrlSpeed = document.getElementById('ctrl-speed');
+      const lblTrajectory = document.getElementById('lbl-trajectory');
+      const lblAmplitude = document.getElementById('lbl-amplitude');
+      const lblSpeed = document.getElementById('lbl-speed');
+      const exportSummary = document.getElementById('export-summary');
+
+      function updateSummary() {
+        const tierLabel = { low: '低景深', medium: '中景深', high: '高景深' }[state.intensity] || state.intensity;
+        exportSummary.textContent =
+          '当前参数：' + tierLabel +
+          ' · 轨迹「' + (TRAJECTORY_NAMES[state.trajectory] || state.trajectory) + '」' +
+          ' · 幅度 ' + Math.round(state.amplitude * 100) + '%' +
+          ' · 速度 ' + state.speed.toFixed(2) + '×';
+      }
+
       function syncUI() {
         document.body.classList.toggle('mode-exploded', state.exploded);
         document.body.classList.toggle('mode-fill', state.fillViewport && !state.exploded);
@@ -800,17 +893,34 @@
           btn.classList.toggle('is-active', btn.dataset.intensity === state.intensity);
         });
         document.getElementById('btn-drift').classList.toggle('is-active', state.autoDrift);
+        document.getElementById('btn-motion').classList.toggle('is-active', motionPopover.classList.contains('is-open'));
         document.getElementById('btn-exploded').classList.toggle('is-active', state.exploded);
         document.getElementById('btn-fill').classList.toggle('is-active', state.fillViewport);
+
+        ctrlTrajectory.value = state.trajectory;
+        ctrlAmplitude.value = String(Math.round(state.amplitude * 100));
+        ctrlSpeed.value = String(state.speed);
+        lblTrajectory.textContent = TRAJECTORY_NAMES[state.trajectory] || state.trajectory;
+        lblAmplitude.textContent = Math.round(state.amplitude * 100) + '%';
+        lblSpeed.textContent = state.speed.toFixed(2) + '×';
+        updateSummary();
       }
+
+      ctrlTrajectory.addEventListener('change', () => { state.trajectory = ctrlTrajectory.value; syncUI(); });
+      ctrlAmplitude.addEventListener('input', () => { state.amplitude = Number(ctrlAmplitude.value) / 100; syncUI(); });
+      ctrlSpeed.addEventListener('input', () => { state.speed = Number(ctrlSpeed.value); syncUI(); });
 
       document.querySelectorAll('[data-intensity]').forEach((btn) => {
         btn.addEventListener('click', () => { state.intensity = btn.dataset.intensity; syncUI(); });
       });
       document.getElementById('btn-drift').addEventListener('click', () => { state.autoDrift = !state.autoDrift; syncUI(); });
+      document.getElementById('btn-motion').addEventListener('click', () => {
+        motionPopover.classList.toggle('is-open');
+        syncUI();
+      });
       document.getElementById('btn-exploded').addEventListener('click', () => {
         state.exploded = !state.exploded;
-        if (state.exploded) { state.orbitY = -32; state.orbitX = 15; }
+        if (state.exploded) { state.orbitY = -32; state.orbitX = 15; motionPopover.classList.remove('is-open'); }
         syncUI();
       });
       document.getElementById('btn-fill').addEventListener('click', () => {
@@ -818,11 +928,23 @@
         if (state.fillViewport) state.exploded = false;
         syncUI();
       });
-      document.getElementById('btn-qa').addEventListener('click', () => qaOverlay.classList.add('is-open'));
+      document.getElementById('btn-qa').addEventListener('click', () => {
+        motionPopover.classList.remove('is-open');
+        qaOverlay.classList.add('is-open');
+        syncUI();
+      });
       document.getElementById('btn-qa-close').addEventListener('click', () => qaOverlay.classList.remove('is-open'));
-      document.getElementById('btn-export').addEventListener('click', () => exportOverlay.classList.add('is-open'));
+      document.getElementById('btn-export').addEventListener('click', () => {
+        motionPopover.classList.remove('is-open');
+        updateSummary();
+        exportOverlay.classList.add('is-open');
+        syncUI();
+      });
       document.getElementById('btn-export-close').addEventListener('click', () => exportOverlay.classList.remove('is-open'));
-      document.getElementById('btn-hide').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+      document.getElementById('btn-hide').addEventListener('click', () => {
+        motionPopover.classList.remove('is-open');
+        document.body.classList.add('hud-hidden');
+      });
       document.getElementById('btn-unhide').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
 
       window.addEventListener('keydown', (e) => {
@@ -831,17 +953,27 @@
         if (e.key === 'Escape') {
           qaOverlay.classList.remove('is-open');
           exportOverlay.classList.remove('is-open');
+          motionPopover.classList.remove('is-open');
+          syncUI();
         }
       });
 
       // =======================================================================
-      // In-Browser Seamless-Loop Canvas Renderer + Pure-JS GIF89a & Video Export
+      // Exporters: MP4/WebM, GIF89a, Wallpaper Engine ZIP, All-in-One ZIP
       // =======================================================================
       const expStatus = document.getElementById('exp-status');
       const expProg = document.getElementById('exp-progress');
       const expFill = document.getElementById('exp-progress-fill');
-      const btnRunGif = document.getElementById('btn-run-gif');
-      const btnRunVideo = document.getElementById('btn-run-video');
+      const expBtns = [
+        document.getElementById('btn-run-video'),
+        document.getElementById('btn-run-gif'),
+        document.getElementById('btn-run-we'),
+        document.getElementById('btn-run-all')
+      ];
+
+      function setExportBusy(busy) {
+        expBtns.forEach((b) => { b.disabled = busy; });
+      }
 
       function setExportStatus(msg, pct, isErr) {
         expStatus.textContent = msg;
@@ -867,16 +999,20 @@
         return [640, Math.round(640 / ratio / 2) * 2];
       }
 
+      function computeEffectiveOverscan(preset, amp) {
+        return 1 + (preset.overscan - 1) * Math.max(0.65, amp) + 0.015;
+      }
+
       function drawSeamlessFrame(offCtx, w, h, u, durationSec) {
         const preset = PRESETS[state.intensity] || PRESETS.medium;
+        const amp = state.amplitude;
         const theta = u * Math.PI * 2;
-        const camX = Math.sin(theta);
-        const camY = Math.sin(2 * theta) * 0.55;
-        const breathe = 1 + 0.014 * (1 - Math.cos(theta));
-        const shiftXMax = w * preset.shiftRelX;
-        const shiftYMax = h * preset.shiftRelY;
+        const traj = sampleTrajectory(state.trajectory, theta, true);
+        const shiftXMax = w * preset.shiftRelX * amp;
+        const shiftYMax = h * preset.shiftRelY * amp;
+        const baseOverscan = computeEffectiveOverscan(preset, amp);
         const focal = Array.isArray(cfg.focalPoint) ? cfg.focalPoint : [50, 50];
-        const motionScale = w / 1280;
+        const motionScale = (w / 1280) * Math.min(1.5, Math.max(0.4, amp));
 
         offCtx.clearRect(0, 0, w, h);
         offCtx.fillStyle = '#080a0f';
@@ -889,17 +1025,16 @@
           const meta = layerEls[i].meta;
           const depth = meta.depth ?? 0.5;
           const m = meta.motion || {};
-          const cycles = Math.max(1, Math.round((m.freq ?? 0.45) * durationSec));
+          const cycles = Math.max(1, Math.round((m.freq ?? 0.3) * durationSec * 0.5));
           const phase = m.phase ?? 0;
 
           const bx = (m.bobX || 0) * motionScale * Math.cos(theta * cycles + phase);
           const by = (m.bobY || 0) * motionScale * Math.sin(theta * cycles + phase);
-          const rotRad = ((m.rotDeg || 0) * Math.sin(theta * cycles + phase)) * Math.PI / 180;
-          const tx = -camX * shiftXMax * depth + bx;
-          const ty = -camY * shiftYMax * depth + by;
-          const sc = preset.overscan * (1 + (breathe - 1) * (0.45 + depth * 0.85));
+          const rotRad = ((m.rotDeg || 0) * Math.min(1.5, amp) * Math.sin(theta * cycles + phase)) * Math.PI / 180;
+          const tx = -traj.x * shiftXMax * depth + bx;
+          const ty = -traj.y * shiftYMax * depth + by;
+          const sc = baseOverscan * (1 + traj.dolly * amp * (0.45 + depth * 0.85));
 
-          // Cover-fit source rect matching CSS object-fit: cover + object-position
           const coverScale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
           const sw = w / coverScale;
           const sh = h / coverScale;
@@ -928,8 +1063,8 @@
         }
       }
 
-      // Compact Pure-JS GIF89a Encoder (Median-Cut 256 palette + LZW)
-      function encodeGifBlob(framesRgba, w, h, fps) {
+      // Built-in Pure-JS GIF89a Encoder (Median-Cut 256 + LZW)
+      function encodeGifUint8(framesRgba, w, h, fps) {
         const first = framesRgba[0];
         const step = Math.max(1, Math.floor((first.length / 4) / 14000));
         const pix = [];
@@ -970,8 +1105,11 @@
         const bayer = [[-6, 6], [4, -4]];
         const delayCs = Math.max(2, Math.round(100 / fps));
         const parts = [];
-        const hdr = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, w & 255, w >> 8, h & 255, h >> 8, 0xf7, 0, 0]);
-        parts.push(hdr, pal, new Uint8Array([0x21, 0xff, 0x0b, 0x4e, 0x45, 0x54, 0x53, 0x43, 0x41, 0x50, 0x45, 0x32, 0x2e, 0x30, 0x03, 0x01, 0, 0, 0]));
+        parts.push(
+          new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, w & 255, w >> 8, h & 255, h >> 8, 0xf7, 0, 0]),
+          pal,
+          new Uint8Array([0x21, 0xff, 0x0b, 0x4e, 0x45, 0x54, 0x53, 0x43, 0x41, 0x50, 0x45, 0x32, 0x2e, 0x30, 0x03, 0x01, 0, 0, 0])
+        );
 
         const tableSize = 8192;
         const keys = new Int32Array(tableSize);
@@ -1050,7 +1188,77 @@
           parts.push(new Uint8Array(blocks));
         }
         parts.push(new Uint8Array([0x3b]));
-        return new Blob(parts, { type: 'image/gif' });
+        const totalLen = parts.reduce((s, a) => s + a.length, 0);
+        const out = new Uint8Array(totalLen);
+        let pos = 0;
+        for (const p of parts) { out.set(p, pos); pos += p.length; }
+        return out;
+      }
+
+      // Built-in Pure-JS Standard ZIP Builder (STORE method 0, UTF-8 names)
+      const crcTable = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        crcTable[n] = c >>> 0;
+      }
+      function crc32(u8) {
+        let c = 0xffffffff;
+        for (let i = 0; i < u8.length; i++) c = crcTable[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      }
+      function buildZipBlob(entries) {
+        const enc = new TextEncoder();
+        const locals = [];
+        const centrals = [];
+        let offset = 0;
+
+        for (const entry of entries) {
+          const nameBytes = enc.encode(entry.name);
+          const data = entry.data instanceof Uint8Array ? entry.data : enc.encode(String(entry.data));
+          const crc = crc32(data);
+
+          const lh = new ArrayBuffer(30 + nameBytes.length);
+          const lv = new DataView(lh);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true); // UTF-8
+          lv.setUint16(8, 0, true);      // STORE
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, data.length, true);
+          lv.setUint32(22, data.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          new Uint8Array(lh, 30).set(nameBytes);
+          locals.push(new Uint8Array(lh), data);
+
+          const ch = new ArrayBuffer(46 + nameBytes.length);
+          const cv = new DataView(ch);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, data.length, true);
+          cv.setUint32(24, data.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint32(42, offset, true);
+          new Uint8Array(ch, 46).set(nameBytes);
+          centrals.push(new Uint8Array(ch));
+
+          offset += 30 + nameBytes.length + data.length;
+        }
+
+        const cdSize = centrals.reduce((s, a) => s + a.length, 0);
+        const eocd = new ArrayBuffer(22);
+        const ev = new DataView(eocd);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, entries.length, true);
+        ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, offset, true);
+
+        return new Blob([...locals, ...centrals, new Uint8Array(eocd)], { type: 'application/zip' });
       }
 
       function triggerDownload(blob, filename) {
@@ -1068,126 +1276,316 @@
         const tCtx = testC.getContext('2d');
         if (layerEls[0] && layerEls[0].img.naturalWidth) {
           tCtx.drawImage(layerEls[0].img, 0, 0, 4, 4);
-          tCtx.getImageData(0, 0, 1, 1); // Throws SecurityError if file:// tainted
+          tCtx.getImageData(0, 0, 1, 1);
         }
       }
 
-      btnRunGif.addEventListener('click', async () => {
-        try {
-          checkCanvasExportable();
-        } catch (err) {
-          setExportStatus('当前以 file:// 打开外部图层文件，受浏览器跨域限制无法直接读取 Canvas。请改用单文件内联版 HTML，或在目录运行本地服务（如 python3 -m http.server）后打开导出。', null, true);
+      function buildCurrentConfigSnapshot() {
+        return {
+          title: cfg.title || '2.5D Parallax Preview',
+          aspectRatio: cfg.aspectRatio || (16 / 9),
+          focalPoint: cfg.focalPoint || [50, 50],
+          accentColor: cfg.accentColor || '#7dd3fc',
+          intensity: state.intensity,
+          trajectory: state.trajectory,
+          amplitude: Number(state.amplitude.toFixed(2)),
+          speed: Number(state.speed.toFixed(2)),
+          autoDrift: state.autoDrift,
+          fillViewport: state.fillViewport,
+          wallpaperMode: false,
+          layers: cfg.layers.map((l, idx) => ({
+            ...l,
+            src: './layers/' + l.id + '.png'
+          })).filter((_, idx) => state.visible[idx])
+        };
+      }
+
+      function buildCleanHtmlWithCurrentConfig() {
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll('.layer').forEach((n) => n.remove());
+        const cloneStage = clone.querySelector('#stage');
+        if (cloneStage) cloneStage.removeAttribute('style');
+        const cloneQa = clone.querySelector('#qa-grid');
+        if (cloneQa) cloneQa.innerHTML = '';
+        clone.querySelectorAll('.modal-overlay, .motion-popover').forEach((n) => n.classList.remove('is-open'));
+        const body = clone.querySelector('body');
+        if (body) body.className = '';
+        const cfgScript = clone.querySelector('#scene-config-script');
+        if (cfgScript) {
+          cfgScript.textContent =
+            '\n    // >>> SCENE_CONFIG_START\n' +
+            '    window.SCENE_CONFIG = ' + JSON.stringify(buildCurrentConfigSnapshot(), null, 6) + ';\n' +
+            '    // <<< SCENE_CONFIG_END\n  ';
+        }
+        return '<!DOCTYPE html>\n' + clone.outerHTML;
+      }
+
+      function buildWallpaperProjectJsonText(previewName) {
+        return JSON.stringify({
+          title: cfg.title || '2.5D Parallax Live Wallpaper',
+          description: 'Interactive 2.5D native RGBA parallax live wallpaper created with banana3-25d-kit.',
+          file: 'index.html?wallpaper=1',
+          type: 'web',
+          preview: previewName || 'preview.gif',
+          general: {
+            supportsaudioprocessing: false,
+            properties: {
+              intensity: {
+                order: 1,
+                text: '景深档位 / Depth Tier',
+                type: 'combo',
+                value: state.intensity,
+                options: [
+                  { label: '低 / Low', value: 'low' },
+                  { label: '中 / Medium', value: 'medium' },
+                  { label: '高 / High', value: 'high' }
+                ]
+              },
+              trajectory: {
+                order: 2,
+                text: '运镜轨迹 / Camera Motion',
+                type: 'combo',
+                value: state.trajectory,
+                options: [
+                  { label: '柔和椭圆 / Gentle Orbit', value: 'orbit' },
+                  { label: '水平滑轨 / Horizontal Pan', value: 'horizontal' },
+                  { label: '呼吸推拉 / Dolly Breathe', value: 'breathe' },
+                  { label: '8 字缓游 / Figure-8', value: 'figure8' },
+                  { label: '弧形摇移 / Pendulum Arc', value: 'arc' },
+                  { label: '仅跟随鼠标 / Pointer Only', value: 'still' }
+                ]
+              },
+              amplitude: { order: 3, text: '晃动幅度 / Amplitude (%)', type: 'slider', min: 20, max: 200, value: Math.round(state.amplitude * 100) },
+              speed: { order: 4, text: '运镜速度 / Speed (%)', type: 'slider', min: 25, max: 200, value: Math.round(state.speed * 100) },
+              autodrift: { order: 5, text: '自动运镜 / Auto Drift', type: 'bool', value: state.autoDrift }
+            }
+          }
+        }, null, 2);
+      }
+
+      async function collectLayerPngEntries() {
+        const out = [];
+        for (let i = 0; i < layerEls.length; i++) {
+          if (!state.visible[i]) continue;
+          const layer = layerEls[i].meta;
+          const img = layerEls[i].img;
+          let bytes;
+          if (layer.src.startsWith('data:')) {
+            const b64 = layer.src.split(',')[1] || '';
+            const bin = atob(b64);
+            bytes = new Uint8Array(bin.length);
+            for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+          } else {
+            try {
+              const res = await fetch(layer.src);
+              bytes = new Uint8Array(await res.arrayBuffer());
+            } catch (_) {
+              const c = document.createElement('canvas');
+              c.width = img.naturalWidth; c.height = img.naturalHeight;
+              c.getContext('2d').drawImage(img, 0, 0);
+              const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+              bytes = new Uint8Array(await blob.arrayBuffer());
+            }
+          }
+          out.push({ name: 'layers/' + layer.id + '.png', data: bytes });
+        }
+        return out;
+      }
+
+      async function renderGifBytes(maxLongEdge, durationSec, fps, progressOffset, progressSpan) {
+        const [rawW, rawH] = resolveExportDimensions();
+        const scaleCap = Math.min(1, maxLongEdge / Math.max(rawW, rawH));
+        const w = Math.max(120, Math.round(rawW * scaleCap / 2) * 2);
+        const h = Math.max(120, Math.round(rawH * scaleCap / 2) * 2);
+        const total = Math.round(durationSec * fps);
+        const off = document.createElement('canvas');
+        off.width = w; off.height = h;
+        const offCtx = off.getContext('2d', { willReadFrequently: true });
+        const frames = [];
+
+        for (let i = 0; i < total; i++) {
+          drawSeamlessFrame(offCtx, w, h, i / total, durationSec);
+          frames.push(offCtx.getImageData(0, 0, w, h).data);
+          setExportStatus(
+            '正在渲染 GIF 帧 ' + (i + 1) + ' / ' + total + ' (' + w + '×' + h + ')...',
+            progressOffset + ((i + 1) / total) * progressSpan * 0.8
+          );
+          await new Promise((r) => setTimeout(r, 0));
+        }
+        setExportStatus('正在编码 256 色无缝 GIF...', progressOffset + progressSpan * 0.9);
+        await new Promise((r) => setTimeout(r, 15));
+        return { bytes: encodeGifUint8(frames, w, h, fps), w, h };
+      }
+
+      async function recordVideoBytes(durationSec, progressOffset, progressSpan) {
+        if (typeof MediaRecorder === 'undefined') {
+          throw new Error('当前浏览器不支持 MediaRecorder，请改用命令行 scripts/export_media.mjs 导出 MP4。');
+        }
+        const [w, h] = resolveExportDimensions();
+        const off = document.createElement('canvas');
+        off.width = w; off.height = h;
+        const offCtx = off.getContext('2d');
+
+        const mime = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+          .find((m) => MediaRecorder.isTypeSupported(m)) || '';
+        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        const stream = off.captureStream(60);
+        const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 10000000 } : undefined);
+        const chunks = [];
+        rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+        const donePromise = new Promise((resolve) => {
+          rec.onstop = () => resolve(new Blob(chunks, { type: mime || 'video/webm' }));
+        });
+
+        rec.start();
+        const t0 = performance.now();
+        const durMs = durationSec * 1000;
+        await new Promise((resolve) => {
+          function step(now) {
+            const elapsed = now - t0;
+            const u = Math.min(1, elapsed / durMs);
+            drawSeamlessFrame(offCtx, w, h, u % 1, durationSec);
+            setExportStatus(
+              '正在录制 60fps 循环视频 (' + (elapsed / 1000).toFixed(1) + 's / ' + durationSec + 's · .' + ext + ')...',
+              progressOffset + u * progressSpan
+            );
+            if (elapsed < durMs) requestAnimationFrame(step);
+            else resolve();
+          }
+          requestAnimationFrame(step);
+        });
+
+        rec.stop();
+        const blob = await donePromise;
+        return { blob, bytes: new Uint8Array(await blob.arrayBuffer()), ext, w, h };
+      }
+
+      function getEffectiveExportDuration() {
+        const baseDur = Number(document.getElementById('exp-duration').value) || 10;
+        return Math.max(3, Math.round((baseDur / Math.max(0.25, state.speed)) * 2) / 2);
+      }
+
+      document.getElementById('btn-run-gif').addEventListener('click', async () => {
+        try { checkCanvasExportable(); } catch (_) {
+          setExportStatus('当前以 file:// 打开外部图层，请改用单文件内联版 HTML 或通过本地服务打开后导出。', null, true);
           return;
         }
-        btnRunGif.disabled = btnRunVideo.disabled = true;
+        setExportBusy(true);
         try {
-          const [rawW, rawH] = resolveExportDimensions();
-          const scaleCap = Math.min(1, 720 / Math.max(rawW, rawH));
-          const w = Math.round(rawW * scaleCap / 2) * 2;
-          const h = Math.round(rawH * scaleCap / 2) * 2;
-          const duration = Number(document.getElementById('exp-duration').value) || 4;
-          const fps = 18;
-          const total = Math.round(duration * fps);
-          const off = document.createElement('canvas');
-          off.width = w; off.height = h;
-          const offCtx = off.getContext('2d', { willReadFrequently: true });
-          const frames = [];
-
-          for (let i = 0; i < total; i++) {
-            drawSeamlessFrame(offCtx, w, h, i / total, duration);
-            frames.push(offCtx.getImageData(0, 0, w, h).data);
-            setExportStatus('正在渲染帧 ' + (i + 1) + ' / ' + total + ' (' + w + '×' + h + ')...', ((i + 1) / total) * 75);
-            await new Promise((r) => setTimeout(r, 0));
-          }
-          setExportStatus('正在进行 256 色量化与 LZW 编码...', 85);
-          await new Promise((r) => setTimeout(r, 20));
-          const blob = encodeGifBlob(frames, w, h, fps);
-          triggerDownload(blob, 'parallax_25d_loop.gif');
-          setExportStatus('GIF 导出完成（' + (blob.size / 1024 / 1024).toFixed(2) + ' MB，' + w + '×' + h + '）！', 100);
+          const dur = Math.min(10, getEffectiveExportDuration());
+          const { bytes, w, h } = await renderGifBytes(720, dur, 16, 0, 100);
+          const blob = new Blob([bytes], { type: 'image/gif' });
+          triggerDownload(blob, 'parallax_25d.gif');
+          setExportStatus('GIF 导出完成（' + (blob.size / 1024 / 1024).toFixed(2) + ' MB · ' + w + '×' + h + ' · ' + dur + 's 循环）！', 100);
         } catch (err) {
           setExportStatus('导出失败：' + err.message, null, true);
         } finally {
-          btnRunGif.disabled = btnRunVideo.disabled = false;
+          setExportBusy(false);
         }
       });
 
-      btnRunVideo.addEventListener('click', async () => {
-        if (typeof MediaRecorder === 'undefined') {
-          setExportStatus('当前浏览器不支持 MediaRecorder，请改用命令行脚本 export_media.mjs 导出 MP4。', null, true);
+      document.getElementById('btn-run-video').addEventListener('click', async () => {
+        try { checkCanvasExportable(); } catch (_) {
+          setExportStatus('当前以 file:// 打开外部图层，请改用单文件内联版 HTML 或通过本地服务打开后导出。', null, true);
           return;
         }
+        setExportBusy(true);
         try {
-          checkCanvasExportable();
-        } catch (err) {
-          setExportStatus('当前以 file:// 打开外部图层文件，受浏览器安全限制无法录制 Canvas。请改用单文件内联版 HTML 或通过 http://localhost 打开后导出。', null, true);
-          return;
-        }
-        btnRunGif.disabled = btnRunVideo.disabled = true;
-        try {
-          const [w, h] = resolveExportDimensions();
-          const duration = Number(document.getElementById('exp-duration').value) || 6;
-          const off = document.createElement('canvas');
-          off.width = w; off.height = h;
-          const offCtx = off.getContext('2d');
-
-          const mime = ['video/mp4;codecs=avc1.42E01E', 'video/webm;codecs=vp9', 'video/webm']
-            .find((m) => MediaRecorder.isTypeSupported(m)) || '';
-          const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-          const stream = off.captureStream(60);
-          const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 10000000 } : undefined);
-          const chunks = [];
-          rec.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-
-          const donePromise = new Promise((resolve) => {
-            rec.onstop = () => resolve(new Blob(chunks, { type: mime || 'video/webm' }));
-          });
-
-          rec.start();
-          const t0 = performance.now();
-          const durMs = duration * 1000;
-          await new Promise((resolve) => {
-            function step(now) {
-              const elapsed = now - t0;
-              const u = Math.min(1, elapsed / durMs);
-              drawSeamlessFrame(offCtx, w, h, u % 1, duration);
-              setExportStatus('正在录制 60fps 循环壁纸 (' + (elapsed / 1000).toFixed(1) + 's / ' + duration + 's)...', u * 100);
-              if (elapsed < durMs) requestAnimationFrame(step);
-              else resolve();
-            }
-            requestAnimationFrame(step);
-          });
-
-          rec.stop();
-          const blob = await donePromise;
-          triggerDownload(blob, 'parallax_25d_wallpaper.' + ext);
-          setExportStatus('视频导出完成（' + (blob.size / 1024 / 1024).toFixed(2) + ' MB，.' + ext + '）！', 100);
+          const dur = getEffectiveExportDuration();
+          const { blob, ext, w, h } = await recordVideoBytes(dur, 0, 100);
+          triggerDownload(blob, 'wallpaper_25d_60fps.' + ext);
+          setExportStatus('循环视频导出完成（' + (blob.size / 1024 / 1024).toFixed(2) + ' MB · ' + w + '×' + h + ' · .' + ext + '）！', 100);
         } catch (err) {
           setExportStatus('录制失败：' + err.message, null, true);
         } finally {
-          btnRunGif.disabled = btnRunVideo.disabled = false;
+          setExportBusy(false);
+        }
+      });
+
+      document.getElementById('btn-run-we').addEventListener('click', async () => {
+        try { checkCanvasExportable(); } catch (_) {
+          setExportStatus('当前以 file:// 打开外部图层，请改用单文件内联版 HTML 或通过本地服务打开后导出。', null, true);
+          return;
+        }
+        setExportBusy(true);
+        try {
+          const dur = Math.min(8, getEffectiveExportDuration());
+          const { bytes: gifBytes } = await renderGifBytes(512, dur, 14, 0, 75);
+          setExportStatus('正在打包 Wallpaper Engine 壁纸压缩包...', 88);
+          const layerEntries = await collectLayerPngEntries();
+          const zip = buildZipBlob([
+            { name: 'index.html', data: buildCleanHtmlWithCurrentConfig() },
+            { name: 'project.json', data: buildWallpaperProjectJsonText('preview.gif') },
+            { name: 'preview.gif', data: gifBytes },
+            ...layerEntries
+          ]);
+          triggerDownload(zip, 'wallpaper-engine-25d.zip');
+          setExportStatus('Wallpaper Engine 动态壁纸包已下载（' + (zip.size / 1024 / 1024).toFixed(2) + ' MB），解压后在 Wallpaper Engine 打开 project.json 即可！', 100);
+        } catch (err) {
+          setExportStatus('打包失败：' + err.message, null, true);
+        } finally {
+          setExportBusy(false);
+        }
+      });
+
+      document.getElementById('btn-run-all').addEventListener('click', async () => {
+        try { checkCanvasExportable(); } catch (_) {
+          setExportStatus('当前以 file:// 打开外部图层，请改用单文件内联版 HTML 或通过本地服务打开后导出。', null, true);
+          return;
+        }
+        setExportBusy(true);
+        try {
+          const videoDur = getEffectiveExportDuration();
+          const gifDur = Math.min(8, videoDur);
+          const { bytes: gifBytes } = await renderGifBytes(640, gifDur, 16, 0, 42);
+          const { bytes: vidBytes, ext } = await recordVideoBytes(videoDur, 42, 46);
+          setExportStatus('正在打包全套压缩包（HTML + 图层 + Wallpaper Engine + GIF + 视频）...', 92);
+          const layerEntries = await collectLayerPngEntries();
+          const zip = buildZipBlob([
+            { name: 'index.html', data: buildCleanHtmlWithCurrentConfig() },
+            { name: 'project.json', data: buildWallpaperProjectJsonText('preview.gif') },
+            { name: 'preview.gif', data: gifBytes },
+            { name: 'exports/parallax_25d.gif', data: gifBytes },
+            { name: 'exports/wallpaper_25d_60fps.' + ext, data: vidBytes },
+            ...layerEntries
+          ]);
+          triggerDownload(zip, 'banana3-25d-all-in-one.zip');
+          setExportStatus('全套压缩包导出完成（' + (zip.size / 1024 / 1024).toFixed(2) + ' MB，包含预览网页、Wallpaper Engine 清单、GIF 与循环视频）！', 100);
+        } catch (err) {
+          setExportStatus('全套导出失败：' + err.message, null, true);
+        } finally {
+          setExportBusy(false);
         }
       });
 
       // Main 60fps Interactive Loop
-      const startTs = performance.now();
+      let prevTs = performance.now();
       function tick(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - prevTs) * 0.001));
+        prevTs = now;
+
         if (!document.hidden) {
-          const tSec = (now - startTs) * 0.001;
           const preset = PRESETS[state.intensity] || PRESETS.medium;
+          const amp = state.amplitude;
 
-          const idleWeight = Math.min(1, Math.max(0, (now - state.lastPointerTime - 1200) / 2200));
-          const driftX = state.autoDrift ? Math.sin(tSec * 0.55) * preset.driftAmp : 0;
-          const driftY = state.autoDrift ? Math.sin(tSec * 1.1) * preset.driftAmp * 0.55 : 0;
+          // Smooth continuous phase advance (base cycle = 14s at speed=1.0 -> gentle & nausea-free)
+          if (state.autoDrift && state.trajectory !== 'still') {
+            state.phaseRad += dt * ((Math.PI * 2) / 14) * state.speed;
+          }
 
-          const targetX = state.autoDrift
-            ? state.pointerX * (1 - idleWeight * 0.65) + driftX * (0.35 + idleWeight * 0.65)
+          const traj = state.autoDrift ? sampleTrajectory(state.trajectory, state.phaseRad, false) : { x: 0, y: 0, dolly: 0 };
+          const idleWeight = Math.min(1, Math.max(0, (now - state.lastPointerTime - 1500) / 2400));
+
+          const targetX = (state.autoDrift && state.trajectory !== 'still')
+            ? state.pointerX * (1 - idleWeight * 0.72) + traj.x * (0.28 + idleWeight * 0.72)
             : state.pointerX;
-          const targetY = state.autoDrift
-            ? state.pointerY * (1 - idleWeight * 0.65) + driftY * (0.35 + idleWeight * 0.65)
+          const targetY = (state.autoDrift && state.trajectory !== 'still')
+            ? state.pointerY * (1 - idleWeight * 0.72) + traj.y * (0.28 + idleWeight * 0.72)
             : state.pointerY;
 
-          state.smoothX += (targetX - state.smoothX) * 0.075;
-          state.smoothY += (targetY - state.smoothY) * 0.075;
+          state.smoothX += (targetX - state.smoothX) * 0.055;
+          state.smoothY += (targetY - state.smoothY) * 0.055;
 
           const targetExploded = state.exploded ? 1 : 0;
           state.explodedProgress += (targetExploded - state.explodedProgress) * 0.1;
@@ -1196,9 +1594,9 @@
           state.smoothOrbitY += (state.orbitY - state.smoothOrbitY) * 0.14;
 
           const ep = state.explodedProgress;
-          const tiltY = state.smoothX * preset.tiltY;
-          const tiltX = -state.smoothY * preset.tiltX;
-          const breathe = state.autoDrift ? 1 + 0.012 * (1 - Math.cos(tSec * 0.55)) : 1;
+          const tiltY = state.smoothX * preset.tiltY * amp;
+          const tiltX = -state.smoothY * preset.tiltX * amp;
+          const baseOverscan = computeEffectiveOverscan(preset, amp);
 
           const curScale = 1 * (1 - ep) + 0.76 * ep;
           const curRotX = tiltX * (1 - ep) + state.smoothOrbitX * ep;
@@ -1208,21 +1606,22 @@
 
           const gap = Math.min(82, Math.max(46, 260 / Math.max(1, layerEls.length)));
           const mid = (layerEls.length - 1) * 0.5;
+          const tSec = now * 0.001;
 
           layerEls.forEach((item, i) => {
             const m = item.meta.motion || {};
             const depth = item.meta.depth ?? 0.5;
-            const freq = (m.freq ?? 0.5) * Math.PI * 2;
+            const freq = (m.freq ?? 0.3) * state.speed * Math.PI * 2;
             const phase = m.phase ?? 0;
 
-            const bx = reducedMotion ? 0 : (m.bobX || 0) * Math.cos(tSec * freq + phase);
-            const by = reducedMotion ? 0 : (m.bobY || 0) * Math.sin(tSec * freq + phase);
-            const rot = reducedMotion ? 0 : (m.rotDeg || 0) * Math.sin(tSec * freq + phase);
+            const bx = reducedMotion ? 0 : (m.bobX || 0) * Math.min(1.5, amp) * Math.cos(tSec * freq + phase);
+            const by = reducedMotion ? 0 : (m.bobY || 0) * Math.min(1.5, amp) * Math.sin(tSec * freq + phase);
+            const rot = reducedMotion ? 0 : (m.rotDeg || 0) * Math.min(1.5, amp) * Math.sin(tSec * freq + phase);
 
-            const tx = (-state.smoothX * preset.shiftX * depth + bx) * (1 - ep);
-            const ty = (-state.smoothY * preset.shiftY * depth + by) * (1 - ep);
+            const tx = (-state.smoothX * preset.shiftX * amp * depth + bx) * (1 - ep);
+            const ty = (-state.smoothY * preset.shiftY * amp * depth + by) * (1 - ep);
             const tz = ((i - mid) * gap) * ep;
-            const normalScale = preset.overscan * (1 + (breathe - 1) * (0.5 + depth * 0.9));
+            const normalScale = baseOverscan * (1 + traj.dolly * amp * (0.45 + depth * 0.85));
             const layerScale = normalScale * (1 - ep) + 1.0 * ep;
             const curRotZ = rot * (1 - ep);
 

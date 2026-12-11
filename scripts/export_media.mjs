@@ -6,16 +6,15 @@
  * Capabilities:
  *   1. --mp4 <out.mp4>          Render seamless-loop 60fps H.264 MP4 live wallpaper (requires ffmpeg)
  *   2. --gif <out.gif>          Render seamless-loop GIF (uses ffmpeg 2-pass palettegen when available,
- *                               otherwise falls back to built-in pure-JS Median-Cut + LZW GIF89a encoder)
+ *                               otherwise uses built-in pure-JS Median-Cut + LZW GIF89a encoder)
  *   3. --bundle-html <out.html> Inline local layers as base64 data URIs into a single file://-safe HTML
- *                               (enables in-browser Canvas GIF/Video export even when double-clicked!)
  *   4. --wallpaper-project      Write Wallpaper Engine project.json alongside index.html
+ *   5. --zip <out.zip>          Package HTML, layers, Wallpaper Engine manifest, GIF & MP4 into one .zip
  *
  * Usage examples:
  *   node export_media.mjs --html ./index.html --gif ./output/preview.gif --mp4 ./output/wallpaper.mp4
- *   node export_media.mjs --html ./index.html --mp4 ./output/phone_wallpaper.mp4 --size 1080x1920 --fps 60 --duration 6
- *   node export_media.mjs --html ./index.html --bundle-html ./output/standalone.html
- *   node export_media.mjs --html ./index.html --wallpaper-project --gif ./preview.gif
+ *   node export_media.mjs --html ./index.html --trajectory horizontal --amplitude 0.8 --duration 12 --mp4 ./output/calm.mp4
+ *   node export_media.mjs --html ./index.html --mp4 ./output/wallpaper.mp4 --gif ./output/preview.gif --wallpaper-project --zip ./output/all_in_one.zip
  */
 
 import fs from 'node:fs';
@@ -27,10 +26,28 @@ import { spawn, spawnSync } from 'node:child_process';
 const PNG_SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 const PRESETS = {
-  low:    { shiftRelX: 0.022, shiftRelY: 0.013, overscan: 1.09 },
-  medium: { shiftRelX: 0.040, shiftRelY: 0.022, overscan: 1.15 },
-  high:   { shiftRelX: 0.064, shiftRelY: 0.034, overscan: 1.23 },
+  low:    { shiftRelX: 0.010, shiftRelY: 0.0055, overscan: 1.05 },
+  medium: { shiftRelX: 0.018, shiftRelY: 0.0095, overscan: 1.08 },
+  high:   { shiftRelX: 0.030, shiftRelY: 0.0155, overscan: 1.13 },
 };
+
+function sampleTrajectory(type, theta) {
+  const mode = type === 'still' ? 'horizontal' : (type || 'orbit');
+  if (mode === 'horizontal') {
+    return { x: Math.sin(theta), y: 0, dolly: 0.005 * (1 - Math.cos(theta)) };
+  }
+  if (mode === 'breathe') {
+    return { x: Math.sin(theta) * 0.32, y: Math.cos(theta) * 0.16, dolly: 0.014 * (1 - Math.cos(theta)) };
+  }
+  if (mode === 'figure8') {
+    return { x: Math.sin(theta), y: Math.sin(2 * theta) * 0.36, dolly: 0.005 * (1 - Math.cos(theta)) };
+  }
+  if (mode === 'arc') {
+    return { x: Math.sin(theta), y: (1 - Math.cos(2 * theta)) * 0.22 - 0.22, dolly: 0.005 * (1 - Math.cos(theta)) };
+  }
+  // Default: gentle elliptical orbit (single harmonic, calm & anti-nausea)
+  return { x: Math.sin(theta), y: Math.cos(theta) * 0.42, dolly: 0.006 * (1 - Math.cos(theta)) };
+}
 
 function hasFfmpeg() {
   const res = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' });
@@ -47,6 +64,7 @@ function parseArgs(argv) {
     else if (a === '--mp4' && argv[i + 1]) out.mp4 = argv[++i];
     else if (a === '--gif' && argv[i + 1]) out.gif = argv[++i];
     else if (a === '--bundle-html' && argv[i + 1]) out.bundleHtml = argv[++i];
+    else if (a === '--zip' && argv[i + 1]) out.zip = argv[++i];
     else if (a === '--wallpaper-project') out.wallpaperProject = true;
     else if (a === '--size' && argv[i + 1]) out.size = argv[++i];
     else if (a === '--gif-width' && argv[i + 1]) out.gifWidth = Number(argv[++i]);
@@ -55,6 +73,9 @@ function parseArgs(argv) {
     else if (a === '--duration' && argv[i + 1]) out.duration = Number(argv[++i]);
     else if (a === '--gif-duration' && argv[i + 1]) out.gifDuration = Number(argv[++i]);
     else if (a === '--intensity' && argv[i + 1]) out.intensity = argv[++i];
+    else if (a === '--trajectory' && argv[i + 1]) out.trajectory = argv[++i];
+    else if (a === '--amplitude' && argv[i + 1]) out.amplitude = Number(argv[++i]);
+    else if (a === '--speed' && argv[i + 1]) out.speed = Number(argv[++i]);
     else if (a === '--crf' && argv[i + 1]) out.crf = Number(argv[++i]);
     else if (a === '--no-ffmpeg') out.noFfmpeg = true;
     else if (a === '--help' || a === '-h') out.help = true;
@@ -356,10 +377,13 @@ function computeOpaqueBounds(rgba, w, h) {
 // =============================================================================
 // 4. Seamless-Loop 2.5D Frame Compositor (Pure Native RGBA Layers)
 // =============================================================================
-function createRenderer(cfg, baseDir, outW, outH, intensityOverride, allowFfmpeg) {
+function createRenderer(cfg, baseDir, outW, outH, opts, allowFfmpeg) {
   const focal = (cfg.theme && cfg.theme.focalPoint) || cfg.focalPoint || [50, 50];
-  const intensity = intensityOverride || (cfg.parallax && cfg.parallax.intensity) || cfg.intensity || 'medium';
+  const intensity = opts.intensity || (cfg.parallax && cfg.parallax.intensity) || cfg.intensity || 'medium';
+  const trajectory = opts.trajectory || cfg.trajectory || 'orbit';
+  const amplitude = opts.amplitude ?? (typeof cfg.amplitude === 'number' ? cfg.amplitude : 1.0);
   const preset = PRESETS[intensity] || PRESETS.medium;
+  const baseOverscan = 1 + (preset.overscan - 1) * Math.max(0.65, amplitude) + 0.015;
 
   const layers = cfg.layers.map((meta, idx) => {
     const srcPath = meta.src.startsWith('data:') ? meta.src : path.resolve(baseDir, meta.src);
@@ -376,16 +400,14 @@ function createRenderer(cfg, baseDir, outW, outH, intensityOverride, allowFfmpeg
 
   const cx = outW * 0.5;
   const cy = outH * 0.5;
-  const shiftXMax = outW * preset.shiftRelX;
-  const shiftYMax = outH * preset.shiftRelY;
-  const motionScale = outW / 1280;
+  const shiftXMax = outW * preset.shiftRelX * amplitude;
+  const shiftYMax = outH * preset.shiftRelY * amplitude;
+  const motionScale = (outW / 1280) * Math.min(1.5, Math.max(0.4, amplitude));
 
   function renderFrame(frameIdx, totalFrames, durationSec) {
     const u = frameIdx / totalFrames;
     const theta = 2 * Math.PI * u;
-    const camX = Math.sin(theta);
-    const camY = Math.sin(2 * theta) * 0.55;
-    const breathe = 1 + 0.014 * (1 - Math.cos(theta));
+    const traj = sampleTrajectory(trajectory, theta);
 
     for (let li = 0; li < layers.length; li++) {
       const { meta, data, bounds } = layers[li];
@@ -393,20 +415,20 @@ function createRenderer(cfg, baseDir, outW, outH, intensityOverride, allowFfmpeg
 
       const depth = meta.depth ?? 0.5;
       const m = meta.motion || {};
-      const cycles = Math.max(1, Math.round((m.freq ?? 0.45) * durationSec));
+      const cycles = Math.max(1, Math.round((m.freq ?? 0.3) * durationSec * 0.5));
       const phase = m.phase ?? 0;
 
       const bx = (m.bobX || 0) * motionScale * Math.cos(theta * cycles + phase);
       const by = (m.bobY || 0) * motionScale * Math.sin(theta * cycles + phase);
-      const rotRad = ((m.rotDeg || 0) * Math.sin(theta * cycles + phase)) * (Math.PI / 180);
+      const rotRad = ((m.rotDeg || 0) * Math.min(1.5, amplitude) * Math.sin(theta * cycles + phase)) * (Math.PI / 180);
       const hasRot = Math.abs(rotRad) > 1e-4;
       const rp = Array.isArray(m.rotPivot) ? m.rotPivot : [50, 50];
       const pivX = outW * (rp[0] / 100);
       const pivY = outH * (rp[1] / 100);
 
-      const tx = -camX * shiftXMax * depth + bx;
-      const ty = -camY * shiftYMax * depth + by;
-      const scale = preset.overscan * (1 + (breathe - 1) * (0.45 + depth * 0.85));
+      const tx = -traj.x * shiftXMax * depth + bx;
+      const ty = -traj.y * shiftYMax * depth + by;
+      const scale = baseOverscan * (1 + traj.dolly * amplitude * (0.45 + depth * 0.85));
       const invScale = 1 / scale;
 
       const aPulse = m.alphaPulse || 0;
@@ -758,9 +780,12 @@ function bundleStandaloneHtml(htmlPath, baseDir, outPath) {
   return outPath;
 }
 
-function writeWallpaperProjectJson(baseDir, cfg, previewRelPath) {
+function writeWallpaperProjectJson(baseDir, cfg, previewRelPath, opts = {}) {
   const title = cfg.title || cfg.pageTitle || '2.5D Parallax Live Wallpaper';
-  const intensity = (cfg.parallax && cfg.parallax.intensity) || cfg.intensity || 'medium';
+  const intensity = opts.intensity || (cfg.parallax && cfg.parallax.intensity) || cfg.intensity || 'medium';
+  const trajectory = opts.trajectory || cfg.trajectory || 'orbit';
+  const amplitude = opts.amplitude ?? (typeof cfg.amplitude === 'number' ? cfg.amplitude : 1.0);
+  const speed = opts.speed ?? (typeof cfg.speed === 'number' ? cfg.speed : 1.0);
   const project = {
     title,
     description: 'Interactive 2.5D native RGBA parallax live wallpaper created with banana3-25d-kit.',
@@ -772,7 +797,7 @@ function writeWallpaperProjectJson(baseDir, cfg, previewRelPath) {
       properties: {
         intensity: {
           order: 1,
-          text: '景深强度 / Depth Intensity',
+          text: '景深档位 / Depth Tier',
           type: 'combo',
           value: intensity,
           options: [
@@ -781,8 +806,38 @@ function writeWallpaperProjectJson(baseDir, cfg, previewRelPath) {
             { label: '高 / High', value: 'high' },
           ],
         },
-        autodrift: {
+        trajectory: {
           order: 2,
+          text: '运镜轨迹 / Camera Motion',
+          type: 'combo',
+          value: trajectory,
+          options: [
+            { label: '柔和椭圆 / Gentle Orbit', value: 'orbit' },
+            { label: '水平滑轨 / Horizontal Pan', value: 'horizontal' },
+            { label: '呼吸推拉 / Dolly Breathe', value: 'breathe' },
+            { label: '8 字缓游 / Figure-8', value: 'figure8' },
+            { label: '弧形摇移 / Pendulum Arc', value: 'arc' },
+            { label: '仅跟随鼠标 / Pointer Only', value: 'still' },
+          ],
+        },
+        amplitude: {
+          order: 3,
+          text: '晃动幅度 / Amplitude (%)',
+          type: 'slider',
+          min: 20,
+          max: 200,
+          value: Math.round(amplitude * 100),
+        },
+        speed: {
+          order: 4,
+          text: '运镜速度 / Speed (%)',
+          type: 'slider',
+          min: 25,
+          max: 200,
+          value: Math.round(speed * 100),
+        },
+        autodrift: {
+          order: 5,
           text: '自动运镜 / Auto Drift',
           type: 'bool',
           value: cfg.autoDrift !== false,
@@ -795,34 +850,107 @@ function writeWallpaperProjectJson(baseDir, cfg, previewRelPath) {
   return dest;
 }
 
+// Pure-JS Standard ZIP Archive Writer (STORE method 0, UTF-8 filenames)
+const zipCrcTable = new Uint32Array(256);
+for (let n = 0; n < 256; n++) {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+  zipCrcTable[n] = c >>> 0;
+}
+function zipCrc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = zipCrcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function writeZipArchive(outPath, entries) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const nameBuf = Buffer.from(entry.name.replace(/\\/g, '/'), 'utf8');
+    const data = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data);
+    const crc = zipCrc32(data);
+
+    const lh = Buffer.alloc(30 + nameBuf.length);
+    lh.writeUInt32LE(0x04034b50, 0);
+    lh.writeUInt16LE(20, 4);
+    lh.writeUInt16LE(0x0800, 6);
+    lh.writeUInt16LE(0, 8);
+    lh.writeUInt32LE(crc, 14);
+    lh.writeUInt32LE(data.length, 18);
+    lh.writeUInt32LE(data.length, 22);
+    lh.writeUInt16LE(nameBuf.length, 26);
+    nameBuf.copy(lh, 30);
+    locals.push(lh, data);
+
+    const ch = Buffer.alloc(46 + nameBuf.length);
+    ch.writeUInt32LE(0x02014b50, 0);
+    ch.writeUInt16LE(20, 4);
+    ch.writeUInt16LE(20, 6);
+    ch.writeUInt16LE(0x0800, 8);
+    ch.writeUInt16LE(0, 10);
+    ch.writeUInt32LE(crc, 16);
+    ch.writeUInt32LE(data.length, 20);
+    ch.writeUInt32LE(data.length, 24);
+    ch.writeUInt16LE(nameBuf.length, 28);
+    ch.writeUInt32LE(offset, 42);
+    nameBuf.copy(ch, 46);
+    centrals.push(ch);
+
+    offset += lh.length + data.length;
+  }
+
+  const cdSize = centrals.reduce((s, b) => s + b.length, 0);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(cdSize, 12);
+  eocd.writeUInt32LE(offset, 16);
+
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, Buffer.concat([...locals, ...centrals, eocd]));
+}
+
 // =============================================================================
 // Main CLI Entry
 // =============================================================================
 async function main() {
   const args = parseArgs(process.argv);
-  if (args.help || (!args.mp4 && !args.gif && !args.bundleHtml && !args.wallpaperProject)) {
+  if (args.help || (!args.mp4 && !args.gif && !args.bundleHtml && !args.wallpaperProject && !args.zip)) {
     console.log([
       'Native Node.js 2.5D media exporter & packager (+ optional ffmpeg).',
       '',
       'Usage:',
-      '  node export_media.mjs --html <index.html> [--mp4 out.mp4] [--gif out.gif] [--bundle-html out.html] [--wallpaper-project]',
+      '  node export_media.mjs --html <index.html> [--mp4 out.mp4] [--gif out.gif] [--bundle-html out.html] [--wallpaper-project] [--zip out.zip]',
       '',
       'Options:',
-      '  --size WxH           Target MP4 size (e.g. 1920x1080 or 1080x1920; default matches artwork ratio up to 1920px)',
+      '  --size WxH           Target MP4 size (e.g. 1920x1080 or 1080x1920)',
       '  --fps N              MP4 frame rate (default: 60)',
-      '  --duration S         MP4 loop duration in seconds (default: 6)',
+      '  --duration S         MP4 loop duration in seconds (default: 10, calm seamless glide)',
       '  --gif-width N        GIF width in pixels (default: 640)',
-      '  --gif-fps N          GIF frame rate (default: 20)',
-      '  --gif-duration S     GIF loop duration in seconds (default: 4)',
-      '  --intensity TIER     Override depth preset: low | medium | high',
+      '  --gif-fps N          GIF frame rate (default: 18)',
+      '  --gif-duration S     GIF loop duration in seconds (default: 6)',
+      '  --intensity TIER     Depth tier: low | medium | high',
+      '  --trajectory TYPE    Camera motion: orbit | horizontal | breathe | figure8 | arc',
+      '  --amplitude N        Motion amplitude multiplier (0.2 ~ 2.0, default: 1.0)',
+      '  --speed N            Speed multiplier when duration is not explicitly set (0.25 ~ 2.0)',
       '  --crf N              H.264 CRF quality (default: 17)',
-      '  --no-ffmpeg          Force built-in pure-JS GIF encoder',
+      '  --no-ffmpeg          Use built-in pure-JS GIF encoder',
     ].join('\n'));
     process.exit(args.help ? 0 : 1);
   }
 
   const { cfg, baseDir, htmlPath } = loadSceneConfig(args);
   const ffmpegOk = !args.noFfmpeg && hasFfmpeg();
+  const motionOpts = {
+    intensity: args.intensity,
+    trajectory: args.trajectory,
+    amplitude: args.amplitude,
+    speed: args.speed,
+  };
+  const effSpeed = Math.max(0.25, args.speed ?? (typeof cfg.speed === 'number' ? cfg.speed : 1.0));
   const report = { ok: true, ffmpeg_used: false, outputs: {} };
 
   // Infer default artwork aspect ratio
@@ -852,12 +980,12 @@ async function main() {
     H = Math.max(64, Math.round(H / 2) * 2);
 
     const fps = args.fps || 60;
-    const duration = args.duration || 6;
+    const duration = args.duration || Math.max(4, Math.round((10 / effSpeed) * 2) / 2);
     const totalFrames = Math.round(fps * duration);
     const outMp4 = path.resolve(args.mp4);
     fs.mkdirSync(path.dirname(outMp4), { recursive: true });
 
-    const { renderFrame } = createRenderer(cfg, baseDir, W, H, args.intensity, ffmpegOk);
+    const { renderFrame } = createRenderer(cfg, baseDir, W, H, motionOpts, ffmpegOk);
     await pipeFramesToFfmpeg([
       '-y', '-f', 'rawvideo', '-vcodec', 'rawvideo',
       '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-r', String(fps), '-i', '-',
@@ -871,6 +999,8 @@ async function main() {
       size: [W, H],
       fps,
       duration,
+      trajectory: motionOpts.trajectory || cfg.trajectory || 'orbit',
+      amplitude: motionOpts.amplitude ?? cfg.amplitude ?? 1.0,
       mb: Number((fs.statSync(outMp4).size / 1024 / 1024).toFixed(2)),
     };
   }
@@ -879,13 +1009,13 @@ async function main() {
   if (args.gif) {
     const gw = Math.max(120, Math.round((args.gifWidth || 640) / 2) * 2);
     const gh = Math.max(120, Math.round((gw / ratio) / 2) * 2);
-    const gfps = args.gifFps || 20;
-    const gdur = args.gifDuration || 4;
+    const gfps = args.gifFps || 18;
+    const gdur = args.gifDuration || Math.max(3, Math.round((6 / effSpeed) * 2) / 2);
     const totalFrames = Math.round(gfps * gdur);
     const outGif = path.resolve(args.gif);
     fs.mkdirSync(path.dirname(outGif), { recursive: true });
 
-    const { renderFrame } = createRenderer(cfg, baseDir, gw, gh, args.intensity, ffmpegOk);
+    const { renderFrame } = createRenderer(cfg, baseDir, gw, gh, motionOpts, ffmpegOk);
     if (ffmpegOk) {
       await pipeFramesToFfmpeg([
         '-y', '-f', 'rawvideo', '-vcodec', 'rawvideo',
@@ -924,10 +1054,58 @@ async function main() {
   }
 
   // 4. Write Wallpaper Engine project.json
-  if (args.wallpaperProject) {
-    const previewRel = args.gif ? path.relative(baseDir, path.resolve(args.gif)) : null;
-    const projPath = writeWallpaperProjectJson(baseDir, cfg, previewRel);
+  let projPath = null;
+  if (args.wallpaperProject || args.zip) {
+    const previewCandidate = fs.existsSync(path.join(baseDir, 'preview.gif'))
+      ? 'preview.gif'
+      : (args.gif ? path.relative(baseDir, path.resolve(args.gif)) : null);
+    projPath = writeWallpaperProjectJson(baseDir, cfg, previewCandidate, motionOpts);
     report.outputs.wallpaper_project = projPath;
+  }
+
+  // 5. All-in-One ZIP Archive (HTML + layers + Wallpaper Engine + Hero if present + GIF + MP4)
+  if (args.zip) {
+    const outZip = path.resolve(args.zip);
+    const zipEntries = [];
+    if (htmlPath && fs.existsSync(htmlPath)) {
+      zipEntries.push({ name: 'index.html', data: fs.readFileSync(htmlPath) });
+    }
+    const heroPath = path.join(baseDir, 'hero.html');
+    if (fs.existsSync(heroPath)) {
+      zipEntries.push({ name: 'hero.html', data: fs.readFileSync(heroPath) });
+    }
+    if (projPath && fs.existsSync(projPath)) {
+      zipEntries.push({ name: 'project.json', data: fs.readFileSync(projPath) });
+    }
+    for (const layer of (cfg.layers || [])) {
+      if (layer.src && !layer.src.startsWith('data:')) {
+        const lp = path.resolve(baseDir, layer.src);
+        if (fs.existsSync(lp)) {
+          zipEntries.push({ name: `layers/${path.basename(lp)}`, data: fs.readFileSync(lp) });
+        }
+      }
+    }
+    const previewGifPath = path.join(baseDir, 'preview.gif');
+    if (fs.existsSync(previewGifPath)) {
+      zipEntries.push({ name: 'preview.gif', data: fs.readFileSync(previewGifPath) });
+    } else if (args.gif && fs.existsSync(path.resolve(args.gif))) {
+      zipEntries.push({ name: 'preview.gif', data: fs.readFileSync(path.resolve(args.gif)) });
+    }
+    if (args.gif && fs.existsSync(path.resolve(args.gif))) {
+      zipEntries.push({ name: `exports/${path.basename(args.gif)}`, data: fs.readFileSync(path.resolve(args.gif)) });
+    }
+    if (args.mp4 && fs.existsSync(path.resolve(args.mp4))) {
+      zipEntries.push({ name: `exports/${path.basename(args.mp4)}`, data: fs.readFileSync(path.resolve(args.mp4)) });
+    }
+    if (args.bundleHtml && fs.existsSync(path.resolve(args.bundleHtml))) {
+      zipEntries.push({ name: `exports/${path.basename(args.bundleHtml)}`, data: fs.readFileSync(path.resolve(args.bundleHtml)) });
+    }
+    writeZipArchive(outZip, zipEntries);
+    report.outputs.zip = {
+      path: outZip,
+      files: zipEntries.map((e) => e.name),
+      mb: Number((fs.statSync(outZip).size / 1024 / 1024).toFixed(2)),
+    };
   }
 
   console.log(JSON.stringify(report, null, 2));
